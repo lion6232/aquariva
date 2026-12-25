@@ -1,48 +1,40 @@
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 from rembg import remove
 
-ROOT = Path("public/assets/AquaRiva_Premium_Underwater_Assets_v1/reference_sheets")
 OUT = Path("public/assets/aquariva-ui")
 OUT.mkdir(parents=True, exist_ok=True)
-sheet = Image.open(ROOT / "ui_elements_board_05.webp").convert("RGB")
 
-def cut(name, box, pad=0):
-    crop = sheet.crop(box)
-    result = remove(crop).convert("RGBA")
-    # Trim transparent padding; retain a small optical margin.
-    alpha = result.getchannel("A")
-    bbox = alpha.getbbox()
-    if bbox:
-        result = result.crop(bbox)
-    result.save(OUT / name, "PNG", optimize=True)
+# Logo: keep the supplied droplet and lettering, remove the blue rectangular scene.
+logo = Image.open(OUT / "brand.webp").convert("RGB")
+logo = remove(logo).convert("RGBA")
+a = logo.getchannel("A")
+# Discard faint background haze while preserving anti-aliased logo edges.
+a = a.point(lambda v: 0 if v < 24 else v)
+logo.putalpha(a)
+bbox = logo.getchannel("A").getbbox()
+if bbox:
+    logo = logo.crop(bbox)
+logo.save(OUT / "brand-transparent.png", optimize=True)
 
-# Individually isolate each glass bottle. Crops stop at the glass base,
-# excluding the unrelated rock shelf beneath the group.
-bottle_boxes = [
-    (238, 525, 355, 833),
-    (345, 480, 452, 833),
-    (435, 440, 590, 835),
-    (575, 500, 700, 833),
-    (685, 545, 795, 833),
-]
-bottles = [remove(sheet.crop(box)).convert("RGBA") for box in bottle_boxes]
-# Place cutouts on a transparent canvas in the original relative arrangement.
-canvas = Image.new("RGBA", (600, 410), (0, 0, 0, 0))
-positions = [(8,95),(125,55),(225,10),(370,75),(475,115)]
-for im, pos in zip(bottles, positions):
-    # uniform downscale to fit the same composition without cropping bottle bases
-    im.thumbnail((145, 390), Image.Resampling.LANCZOS)
-    canvas.alpha_composite(im, pos)
-canvas.save(OUT / "bottles-transparent.png", optimize=True)
+# Daily reward: preserve the chest and the full gold-framed label.
+# Remove the unrelated seabed/reef strip below the label, which was captured
+# from the concept board rather than being part of the reward banner.
+banner = Image.open(OUT / "daily-reward-transparent.png").convert("RGBA")
+w, h = banner.size
+mask = Image.new("L", (w, h), 255)
+draw = ImageDraw.Draw(mask)
+cut_y = int(h * 0.70)
+# Clear the bottom strip only to the right of the chest; chest artwork remains.
+draw.rectangle((int(w * 0.29), cut_y, w, h), fill=0)
+alpha = banner.getchannel("A")
+from PIL import ImageChops
+banner.putalpha(ImageChops.multiply(alpha, mask))
+bbox = banner.getchannel("A").getbbox()
+if bbox:
+    banner = banner.crop(bbox)
+banner.save(OUT / "daily-reward-clean.png", optimize=True)
 
-# Crop tightly around the authored button and banner, then remove the sheet's
-# surrounding underwater scene so only the artwork remains.
-cut("play-transparent.png", (145, 875, 775, 1035))
-cut("daily-reward-transparent.png", (80, 1045, 970, 1255))
-print("Transparent assets generated:")
-for p in sorted(OUT.glob("*-transparent.png")):
-    im = Image.open(p)
-    print(p, im.size, im.getchannel("A").getextrema())
-
-# Trigger workflow after installing its workflow definition.
+for name in ("brand-transparent.png", "daily-reward-clean.png"):
+    im = Image.open(OUT / name).convert("RGBA")
+    print(name, im.size, "alpha extrema:", im.getchannel("A").getextrema())
