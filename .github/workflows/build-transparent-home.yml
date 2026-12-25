@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - ".github/scripts/build-transparent-home.py"
+      - ".github/workflows/build-transparent-home.yml"
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,25 +21,29 @@ jobs:
           python -m pip install pillow "rembg[cpu]"
       - name: Generate transparent artwork
         run: python .github/scripts/build-transparent-home.py
-      - name: Update home artwork references
+      - name: Replace home artwork references and remove old files
         run: |
           python - <<'PY'
           from pathlib import Path
           p=Path("public/index.html")
           s=p.read_text()
-          s=s.replace("background:url('/assets/aquariva-ui/bottles.webp') center/contain no-repeat", "background:url('/assets/aquariva-ui/bottles-transparent.png') center/contain no-repeat")
-          s=s.replace("background-image:url('/assets/aquariva-ui/play.webp')", "background-image:url('/assets/aquariva-ui/play-transparent.png')")
-          s=s.replace("background-image:url('/assets/aquariva-ui/daily-reward.webp');mix-blend-mode:screen", "background-image:url('/assets/aquariva-ui/daily-reward-transparent.png')")
-          s=s.replace("background-image:url('/assets/aquariva-ui/daily-reward.webp')", "background-image:url('/assets/aquariva-ui/daily-reward-clean.png')")
-          s=s.replace("background-image:url('/assets/aquariva-ui/daily-reward-transparent.png')", "background-image:url('/assets/aquariva-ui/daily-reward-clean.png')")
-          s=s.replace("background:url('/assets/aquariva-ui/brand.webp')", "background:url('/assets/aquariva-ui/brand-transparent.png')")
+          s=s.replace('/assets/aquariva-ui/bottles.webp', '/assets/aquariva-ui/bottles-transparent.png')
+          s=s.replace('/assets/aquariva-ui/daily-reward.webp', '/assets/aquariva-ui/daily-reward-clean.png')
+          s=s.replace('/assets/aquariva-ui/daily-reward-transparent.png', '/assets/aquariva-ui/daily-reward-clean.png')
+          s=s.replace('/assets/aquariva-ui/brand.webp', '/assets/aquariva-ui/brand-transparent.png')
+          s=s.replace('/assets/aquariva-ui/play.webp', '/assets/aquariva-ui/play-transparent.png')
           p.write_text(s)
+          out=Path("public/assets/aquariva-ui")
+          for name in ("bottles.webp","daily-reward.webp","brand.webp","play.webp"):
+              f=out/name
+              if f.exists():
+                  f.unlink()
           PY
       - name: Commit transparent home assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/assets/aquariva-ui public/index.html
-          git commit -m "Replace home artwork with transparent assets"
+          git commit -m "Replace old AquaRiva home artwork with transparent assets"
           git pull --rebase origin main
           git push
