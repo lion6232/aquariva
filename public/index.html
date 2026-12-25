@@ -292,6 +292,160 @@ html.tgFull body{padding-top:calc(var(--tg-top) + 4px)!important;box-sizing:bord
 /* свечение-фильтры пересчитывались каждый кадр и тормозили переливание */
 .aqBottle.isPouring,.aqBottle.isPouring .aqBottleVisual,.aqBottle.isDone .aqBottleVisual{filter:none}
 .aqBottle.isPouring .aqBottleVisual>svg{will-change:transform}
+
+/* Адаптивная компоновка AquaRiva: Telegram safe-area и вертикальные интервалы. */
+html.tgFull body{
+  padding-top:var(--tg-top)!important;
+  padding-bottom:0!important;
+}
+body>header{
+  flex:0 0 auto;
+  min-height:clamp(42px,6svh,52px);
+  height:clamp(42px,6svh,52px);
+  padding:0;
+  margin:0;
+  gap:6px;
+  align-items:center;
+  justify-content:flex-end;
+}
+#ava{width:34px;height:34px;flex-basis:34px}
+#lvl,#coins{padding:7px 9px;font-size:clamp(10px,2.8vw,12px);line-height:1.1}
+#p-home{
+  flex:1 1 0;
+  min-height:0;
+  overflow:hidden;
+  gap:clamp(3px,.8svh,8px);
+  padding:0 0 clamp(14px,2.2svh,22px);
+}
+#homeLogo{
+  flex:0 0 auto;
+  width:min(100%,440px);
+  height:clamp(68px,11.5svh,112px);
+  margin:0;
+  transform:translateX(-50%);
+}
+#hero{
+  flex:1 1 0;
+  min-height:clamp(92px,16svh,150px);
+  justify-content:center;
+  overflow:hidden;
+}
+#hero:after{
+  flex:0 1 auto;
+  width:min(100%,480px);
+  height:clamp(138px,31svh,250px);
+  max-height:34svh;
+  background-position:center center;
+  transform:none;
+}
+#play{
+  order:2;
+  flex:0 0 auto;
+  width:min(82%,340px);
+  max-width:340px;
+  min-height:0;
+  margin:clamp(5px,1.1svh,10px) auto clamp(8px,1.5svh,14px);
+}
+html[lang=ru] #play{
+  width:min(82%,340px);
+  aspect-ratio:743/217;
+}
+#dailyReward{
+  order:3;
+  flex:0 0 auto;
+  width:min(88%,380px);
+  min-height:0;
+  margin:0 auto 2px;
+  aspect-ratio:889/192;
+}
+html[lang=ru] #dailyReward{width:min(88%,380px)}
+#tabs{
+  flex:0 0 auto;
+  margin-top:clamp(8px,1.4svh,14px);
+  box-sizing:border-box;
+  height:72px;
+  min-height:72px;
+  padding:0 0 env(safe-area-inset-bottom,0px);
+}
+#p-game{
+  flex:1 1 0;
+  min-height:0;
+  overflow:hidden!important;
+  gap:5px;
+  padding:3px 0 7px;
+}
+#stage{
+  flex:1 1 0;
+  min-height:0;
+  height:auto;
+  overflow:hidden;
+}
+#bottleField{
+  inset:2px 0;
+  transform:none;
+  max-height:100%;
+  align-content:center;
+  justify-content:center;
+  padding:4px 2px;
+  gap:clamp(3px,1.5vw,8px) clamp(3px,1.8vw,9px);
+}
+#bottleField .aqBottle{max-height:100%;min-height:0}
+#bottleField .aqBottleVisual,
+#bottleField .aqBottleVisual.isShort{
+  max-height:min(31svh,100%);
+}
+#msg{flex:0 0 auto;min-height:18px;line-height:18px}
+#actions{
+  flex:0 0 auto;
+  grid-template-rows:repeat(2,minmax(clamp(40px,6.5svh,52px),1fr));
+  gap:clamp(5px,1.1svh,9px) 7px;
+  padding:1px 0 5px;
+}
+#actions button{
+  min-height:clamp(40px,6.5svh,52px);
+  padding:3px 2px;
+  border-radius:14px;
+}
+#actions .aqActionIcon{font-size:clamp(16px,4.6vw,20px)}
+#actions .aqActionLabel{font-size:clamp(10px,3vw,13px)}
+#actions .aqActionPrice{font-size:9px;padding:0 5px}
+@media (max-height:700px){
+  body>header{min-height:40px;height:40px}
+  #homeLogo{height:clamp(58px,10svh,76px)}
+  #hero{min-height:76px}
+  #hero:after{height:clamp(118px,26svh,184px);max-height:28svh}
+  #play{width:min(76%,300px);margin-top:3px;margin-bottom:7px}
+  html[lang=ru] #play{width:min(76%,300px)}
+  #dailyReward{width:min(78%,320px)}
+  #tabs{margin-top:6px;height:66px;min-height:66px}
+  #stage{min-height:0}
+  #bottleField .aqBottleVisual,
+  #bottleField .aqBottleVisual.isShort{max-height:27svh}
+  #actions{grid-template-rows:repeat(2,minmax(38px,1fr));gap:4px 6px;padding-bottom:3px}
+  #actions button{min-height:38px}
+  #msg{min-height:16px;line-height:16px}
+}
+@media (max-height:580px){
+  #p-home{gap:2px;padding-bottom:8px}
+  #homeLogo{height:54px}
+  #hero{min-height:64px}
+  #hero:after{height:23svh;max-height:23svh}
+  #play{width:min(68%,260px);margin:2px auto 5px}
+  html[lang=ru] #play{width:min(68%,260px)}
+  #tabs{height:58px;min-height:58px}
+  #actions{grid-template-rows:repeat(2,minmax(34px,1fr));gap:3px 5px}
+  #actions button{min-height:34px}
+  #actions .aqActionIcon{font-size:15px}
+  #actions .aqActionLabel{font-size:10px}
+  #actions .aqActionPrice{font-size:8px}
+}
+@media (min-width:360px) and (max-width:430px){
+  #homeLogo{width:min(100%,420px)}
+  #hero:after{width:min(100%,455px)}
+  #play{width:min(82%,340px)}
+  html[lang=ru] #play{width:min(82%,340px)}
+}
+
 </style>
 </head>
 <body>
@@ -324,7 +478,7 @@ if(tg){tg.ready();tg.expand();
   const place=()=>{const de=document.documentElement,sa=tg.safeAreaInset||{},ca=tg.contentSafeAreaInset||{};
    de.classList.toggle('tgFull',!!tg.isFullscreen);
    /* отступ = строка статуса + высота прежней шапки, чтобы аватар и монеты остались на месте */
-   de.style.setProperty('--tg-top',((sa.top||0)+Math.max(ca.top||0,56))+'px')};
+   de.style.setProperty('--tg-top',(Math.max(ca.top||0,sa.top||0,56)+6)+'px')};
   ['fullscreenChanged','safeAreaChanged','contentSafeAreaChanged'].forEach(e=>tg.onEvent(e,place));
   tg.requestFullscreen();place()}}
 const COL=[0xe8102e,0x1266ff,0xffe000,0x0fae32,0x8a22e0,0xff7a00,0x00e5ff,0xff5fc8,0xe9eef5,0x7a3b10,0x8e0a50,0x5b6b78];
