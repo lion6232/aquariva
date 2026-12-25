@@ -199,6 +199,11 @@ body{padding-bottom:0}
   background-size: contain;
 }
 
+/* Home composition: bottles centered vertically, AquaRiva logo directly beneath. */
+#hero{justify-content:center}
+#hero:after{top:clamp(14px,3svh,26px)}
+#homeLogo{display:block;flex:0 0 auto;width:min(82%,340px);height:clamp(64px,10svh,88px);margin:clamp(2px,.6svh,7px) auto clamp(2px,.5svh,6px);font-size:0;line-height:0;background:url('/assets/aquariva-ui/aquariva-logo-transparent.webp') center/contain no-repeat;filter:drop-shadow(0 4px 7px rgba(0,8,24,.65)) drop-shadow(0 0 9px rgba(36,196,255,.3))}
+@media(max-height:640px){#hero:after{top:12px}#homeLogo{width:min(76%,290px);height:clamp(48px,8svh,62px);margin:0 auto}}
 /* Daily reward banner removed from the home screen. */
 #dailyReward{display:none!important}
 
@@ -207,8 +212,8 @@ body{padding-bottom:0}
 <body>
 <div id="drop"><div class="box"><h2>Поздравляем, вы выиграли сундук!</h2><div class="chest" id="dropArt"></div><b id="dropName"></b>
 <p>В сундуке:</p><p id="dropCoins"></p><p id="dropStars"></p><p id="dropAmount"></p><button id="dropOk">Забрать на склад</button></div></div>
-<div id="intro"></div><header><b>AquaRiva</b><span id="ava"></span><span id="lvl"></span><span id="coins"></span></header>
-<section class="page on" id="p-home"><div id="hero"></div><button id="play" aria-label="Играть">Играть</button></section>
+<div id="intro"></div><header><span id="ava"></span><span id="lvl"></span><span id="coins"></span></header>
+<section class="page on" id="p-home"><div id="hero"></div><b id="homeLogo" aria-label="AquaRiva">AquaRiva</b><button id="play" aria-label="Играть">Играть</button></section>
 <section class="page" id="p-shop"></section>
 <section class="page" id="p-themes"></section>
 <section class="page" id="p-skins"></section>
