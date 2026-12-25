@@ -7,33 +7,6 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-/* AquaRiva supplied-art home screen */
-body{background:#031c35 url('/assets/AquaRiva_Premium_Underwater_Assets_v1/backgrounds/aquariva_underwater_world.webp') center center/cover fixed no-repeat!important;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
-body:before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,26,58,.16),rgba(0,35,70,.20) 52%,rgba(0,13,37,.68));pointer-events:none;z-index:0}
-body>*{position:relative;z-index:1}
-header{height:76px;min-height:76px;gap:7px;padding:5px 0;align-items:center}
-header b{display:block;width:47%;height:64px;flex:0 1 47%;margin-right:auto;background:url('/assets/aquariva-ui/brand.webp') left center/contain no-repeat;font-size:0}
-#ava{width:38px;height:38px;border:2px solid #8eeaff;border-radius:50%;background:linear-gradient(145deg,#1a75a7,#06345e);display:grid;place-items:center;font-size:22px}
-#lvl,#coins{white-space:nowrap;font-size:11px;font-weight:800;padding:8px 9px;border:1px solid #70dfff;border-radius:18px;background:linear-gradient(180deg,#155f9a,#062d5d);box-shadow:inset 0 1px 5px #b9f6ff55,0 2px 8px #00182b99}
-.page{min-height:0}
-#p-home{overflow:hidden;justify-content:space-between;gap:4px;padding:4px 0 8px}
-#hero{flex:1;min-height:0;width:100%;margin:0 auto 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;font-size:0;background:transparent}
-#homeInfo{font:700 clamp(15px,3.8vw,20px) system-ui!important;color:#efffff;text-shadow:0 2px 6px #002a57;margin:0!important;padding:8px 12px;border:1px solid #8cecff;border-radius:18px;background:linear-gradient(180deg,#12609aee,#062b5eee);box-shadow:inset 0 1px 8px #c3f8ff66;width:min(82%,360px)}
-#hero:before{content:"";display:block;flex:1;min-height:8px}
-#hero:after{content:"";display:block;flex:0 1 70%;width:100%;max-height:390px;min-height:180px;background:url('/assets/aquariva-ui/bottles.webp') center center/contain no-repeat}
-#play{flex:0 0 clamp(70px,17vw,104px);width:min(88%,520px);min-height:0;margin:0 auto 7px;border:0;border-radius:28px;background:url('/assets/aquariva-ui/play.webp') center/100% 100% no-repeat;box-shadow:none;font-size:0;color:transparent}
-#dailyReward{display:block;flex:0 0 clamp(70px,15vw,94px);width:min(94%,540px);margin:0 auto 8px;border:0;border-radius:18px;background:url('/assets/aquariva-ui/daily-reward.webp') center/100% 100% no-repeat;box-shadow:none;font-size:0;color:transparent}
-#tabs{height:76px;min-height:76px;gap:0;padding:4px 0 0;border:1px solid #7edfff;border-bottom:0;border-radius:25px 25px 0 0;background:linear-gradient(180deg,#064b82ee,#031b43f5);box-shadow:0 -4px 18px #22cfff55;justify-content:space-around}
-#tabs button{position:relative;min-height:66px;border:0;border-radius:14px;background:transparent;color:#e8faff;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
-#tabs button:before{content:"";width:34px;height:34px;display:block;background-position:center;background-size:contain;background-repeat:no-repeat;filter:drop-shadow(0 1px 3px #8eefff)}
-#tabs button[data-t="home"]:before{background-image:url('/assets/aquariva-ui/nav-home.webp')}
-#tabs button[data-t="shop"]:before{background-image:url('/assets/aquariva-ui/nav-shop.webp')}
-#tabs button[data-t="top"]:before{background-image:url('/assets/aquariva-ui/nav-rating.webp')}
-#tabs button[data-t="me"]:before{background-image:url('/assets/aquariva-ui/nav-profile.webp')}
-#tabs button.on{color:#fff;background:linear-gradient(180deg,#2dbbe766,#0874b866);box-shadow:inset 0 0 12px #9ef5ff55}
-#tabs button.on:after{content:"";position:absolute;bottom:1px;left:18%;right:18%;height:3px;border-radius:5px;background:#80f5ff;box-shadow:0 0 9px #80f5ff}
-@media(max-height:700px){header{height:62px;min-height:62px}#hero:after{max-height:250px}#play{flex-basis:64px}#dailyReward{flex-basis:64px}#tabs{height:66px;min-height:66px}}
-
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#17606b,#082a3a 55%,#04141f);color:#eafcff;font:15px system-ui,sans-serif}
 body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
@@ -62,6 +35,39 @@ button:disabled{opacity:.4}
 #msg{text-align:center;min-height:20px;color:#9fdbe4}
 #win{position:absolute;inset:30% 8% auto;padding:24px;border-radius:24px;background:#0b3b4bee;text-align:center;display:none}
 #win button{width:100%;margin-top:16px;background:#2ed3c6;color:#04202a;font-weight:700}
+/* AquaRiva supplied-art home screen */
+html,body{background:#031c35}
+body{background:#031c35 url('/assets/AquaRiva_Premium_Underwater_Assets_v1/backgrounds/aquariva_underwater_world.webp') center/cover no-repeat;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
+body:before{content:"";position:fixed;inset:0;background:var(--tint,linear-gradient(#001a3a29,#000d2599));pointer-events:none}
+body>header,body>.page,body>#tabs{position:relative;z-index:1}
+header{gap:6px;min-height:72px;padding:6px 0}
+header b{flex:0 1 160px;min-width:0;height:54px;margin-right:auto;font-size:0;background:url('/assets/aquariva-ui/brand.webp') left center/contain no-repeat;-webkit-mask-image:radial-gradient(ellipse farthest-side,#000 85%,transparent 115%);mask-image:radial-gradient(ellipse farthest-side,#000 85%,transparent 115%)}
+#ava{flex:0 0 36px;height:36px;border:2px solid #8eeaff;border-radius:50%;background:#06345e;display:grid;place-items:center;font-size:20px;overflow:hidden}
+#ava:empty{display:none}
+#lvl,#coins{white-space:nowrap;font-size:12px;font-weight:800;padding:8px 10px;border:1px solid #70dfff;border-radius:18px;background:#0a3f70}
+.card{background:#052a4ccc;border:1px solid #8cecff44}
+.card button{background:#12609a}
+h2{text-shadow:0 2px 6px #001a33}
+#p-home{overflow:hidden;gap:8px;padding:4px 0 8px}
+#hero{flex:1;min-height:0;width:100%;margin:0;display:flex;flex-direction:column;align-items:center;font-size:0}
+#homeInfo{font:700 17px system-ui!important;padding:8px 16px;border:1px solid #8cecff;border-radius:18px;background:#0a3f70ee;margin:0!important}
+#hero:after{content:"";flex:1;min-height:0;width:100%;background:url('/assets/aquariva-ui/bottles.webp') center/contain no-repeat;-webkit-mask-image:radial-gradient(closest-side,#000 75%,transparent);mask-image:radial-gradient(closest-side,#000 75%,transparent)}
+#play,#dailyReward{flex:0 0 auto;width:min(92%,420px);margin:0 auto;border-radius:999px;border:2px solid #8ffff0;font-weight:800;font-size:20px}
+#play{min-height:72px;background:linear-gradient(#2fe3c8,#079c8d);color:#fff}
+#dailyReward{min-height:62px;background:linear-gradient(#1568a8,#062b5e);border-color:#ffd66b;color:#fff;font-size:17px}
+html[lang=ru] #play,html[lang=ru] #dailyReward{border:0;color:transparent;font-size:0;min-height:0;background:center/100% 100% no-repeat}
+html[lang=ru] #play{aspect-ratio:743/217;background-image:url('/assets/aquariva-ui/play.webp')}
+html[lang=ru] #dailyReward{aspect-ratio:819/217;width:min(82%,380px);border-radius:18px;background-image:url('/assets/aquariva-ui/daily-reward.webp')}
+#tabs{gap:4px;padding:6px 4px;border:1px solid #7edfff;border-bottom:0;border-radius:22px 22px 0 0;background:#052a4cf2}
+#tabs button{min-height:58px;border:0;background:transparent;color:#e8faff;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#tabs button.on{background:#2ed3c6;color:#04202a}
+#tabs button:before{font-size:24px;line-height:1}
+#tabs button[data-t=home]:before{content:"🏠"}
+#tabs button[data-t=shop]:before{content:"🛒"}
+#tabs button[data-t=top]:before{content:"🏆"}
+#tabs button[data-t=me]:before{content:"👤"}
+#actions button{background:#0a3f70}
+@media(max-height:640px){header{min-height:60px}#play{min-height:56px}#dailyReward{min-height:48px}html[lang=ru] #play{width:60%}html[lang=ru] #dailyReward{width:58%}}
 </style>
 </head>
 <body>
@@ -336,7 +342,8 @@ $('hint').onclick=()=>{
 const THEMES={lagoon:['Лагуна','#17606b','#082a3a'],sunset:['Закат','#8a3f68','#2b1744'],forest:['Лес','#2f6b3f','#0c2b22']};
 const SKINS={ice:['Лёд',0xbff4ff],gold:['Золото',0xffd36b],rose:['Роза',0xff9ccb],emerald:['Изумруд',0x6dffb0]};
 const AVATARS=['🐠','🐙','🦊','🐱','🐼','🦄'],FREE=4; // первые 4 бесплатны при старте
-function theme(){const t=THEMES[S.theme]||THEMES.lagoon;glassMat.color.setHex((SKINS[S.skin]||SKINS.ice)[1]);dirty=true;$('ava').textContent=S.avatar;document.body.style.background=`radial-gradient(circle at 50% 35%,${t[1]},${t[2]} 55%,#04141f) fixed`}
+function cleanAvatar(){if(S.avatar&&!AVATARS.includes(S.avatar)){S.avatar='';S.avatars=[];S.intro=false;save()}}
+function theme(){const t=THEMES[S.theme]||THEMES.lagoon;glassMat.color.setHex((SKINS[S.skin]||SKINS.ice)[1]);dirty=true;$('ava').textContent=S.avatar;document.body.style.setProperty('--tint',S.theme==='lagoon'||!THEMES[S.theme]?'linear-gradient(#001a3a29,#000d2599)':`linear-gradient(${t[1]}99,${t[2]}cc)`)}
 function el(tag,text,parent,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
 function row(page,text,label,fn,off){
  const c=el('div','',page,'card');el('span',text,c);
@@ -500,7 +507,10 @@ function intro(step){
  }
 }
 /* ---- Языки: ru — исходный, # — число ---- */
-const DICT={};`Фоны колб|Фони колб|Flask styles
+const DICT={};`Ежедневная награда|Щоденна нагорода|Daily reward
+Награда уже получена. Приходите завтра|Нагороду вже отримано. Приходьте завтра|Already claimed. Come back tomorrow
+Ежедневная награда: +# монет|Щоденна нагорода: +# монет|Daily reward: +# coins
+Фоны колб|Фони колб|Flask styles
 Аватары|Аватари|Avatars
 Лёд|Лід|Ice
 Золото|Золото|Gold
@@ -670,7 +680,13 @@ function show(name,arg){
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 $('play').onclick=()=>show('game');
-$('dailyReward').onclick=()=>show('store');
+const today=()=>new Date().toDateString();
+const dailyState=()=>$('dailyReward').style.opacity=S.daily===today()?.55:1;
+$('dailyReward').onclick=()=>{
+ if(S.daily===today()){$('homeInfo').textContent='Награда уже получена. Приходите завтра';return}
+ S.daily=today();S.coins+=25;save();hud();dailyState();$('homeInfo').textContent='Ежедневная награда: +25 монет';
+};
+dailyState();
 $('mix').onclick=()=>{
  const old=S.B,keep=b=>!b.length||done(b);
  for(let t=0;t<40;t++){
@@ -685,7 +701,7 @@ addEventListener('resize',()=>fit());
 (function loop(){requestAnimationFrame(loop);if(dirty&&!document.hidden){R.render(scene,cam);dirty=false}})();
 document.addEventListener('visibilitychange',()=>dirty=true);
 if(S.B){build();if(solved(S.B))$('win').style.display='block'}else load(S.level);
-theme();show('home');if(!S.intro)intro(0);localize();
+cleanAvatar();theme();show('home');if(!S.intro)intro(0);localize();
 </script>
 </body>
 </html>
