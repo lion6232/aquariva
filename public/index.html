@@ -1075,7 +1075,7 @@ const pages={
        info.textContent='Забрать';
        c.onclick=async()=>{try{const r=await economyCall({action:'claim_chest',chestId:ch.id});S.coins=Number(r.progress?.aqua_coins)||S.coins;S.serverBalanceBase=S.coins;await syncEconomy();save();hud();show('store',r.claim?.reward_stars?('+'+r.claim.reward_stars+' Stars'):(r.claim?.reward_coins||0))}catch(e){alert(e.message)}};
       }else{
-       info.textContent='До открытия: '+new Date(ch.ready_at).toLocaleString();
+       info.className='chest-countdown';info.dataset.readyAt=ch.ready_at;info.textContent='До открытия: '+chestCountdown(ch.ready_at);
        c.disabled=true;
       }
      }
@@ -1394,9 +1394,16 @@ function left(){
  const t=Math.max(0,Math.ceil((S.open.end-Date.now())/1000)),f=n=>String(n).padStart(2,'0');
  return f(t/3600|0)+':'+f((t/60|0)%60)+':'+f(t%60);
 }
+function chestCountdown(readyAt){
+ const t=Math.max(0,Math.ceil((Date.parse(readyAt)-Date.now())/1000)),f=n=>String(n).padStart(2,'0');
+ return f(Math.floor(t/3600))+':'+f(Math.floor((t%3600)/60))+':'+f(t%60);
+}
 setInterval(()=>{
  const e=$('timer');if(!e||!S.open)return;
  if(Date.now()>=S.open.end)show('store');else e.textContent=left();
+},1000);
+setInterval(()=>{
+ document.querySelectorAll('.chest-countdown').forEach(e=>{const t=Date.parse(e.dataset.readyAt);if(!Number.isFinite(t))return;if(t<=Date.now()){if($('p-store')?.classList.contains('on'))show('store');return}e.textContent='До открытия: '+chestCountdown(e.dataset.readyAt)});
 },1000);
 function show(name,arg){
  document.querySelectorAll('.page').forEach(e=>e.classList.toggle('on',e.id==='p-'+name));
