@@ -201,9 +201,9 @@ body{padding-bottom:0}
 
 /* Home composition: bottles centered vertically, AquaRiva logo directly beneath. */
 #hero{justify-content:center}
-#hero:after{top:clamp(4px,1svh,9px)}
-#homeLogo{display:block;flex:0 0 auto;width:min(98.4%,408px);height:clamp(77px,12svh,106px);margin:clamp(1px,.4svh,5px) auto 0;transform:translateY(-12px);font-size:0;line-height:0;background:url('/assets/aquariva-ui/aquariva-logo-transparent.webp') center/contain no-repeat;filter:drop-shadow(0 4px 7px rgba(0,8,24,.65)) drop-shadow(0 0 9px rgba(36,196,255,.3))}
-@media(max-height:640px){#hero:after{top:4px}#homeLogo{width:min(91.2%,348px);height:clamp(58px,9.6svh,74px);margin:0 auto;transform:translateY(-12px)}}
+#hero:after{top:clamp(4px,1svh,9px);transform:translateY(-10%)}
+#homeLogo{display:block;flex:0 0 auto;width:min(108.24%,449px);height:clamp(85px,13.2svh,117px);margin:clamp(1px,.4svh,5px) auto 0;transform:translateY(-20%);font-size:0;line-height:0;background:url('/assets/aquariva-ui/aquariva-logo-transparent.webp') center/contain no-repeat;filter:drop-shadow(0 4px 7px rgba(0,8,24,.65)) drop-shadow(0 0 9px rgba(36,196,255,.3))}
+@media(max-height:640px){#hero:after{top:4px;transform:translateY(-10%)}#homeLogo{width:min(100.32%,383px);height:clamp(64px,10.56svh,82px);margin:0 auto;transform:translateY(-20%)}}
 /* Daily reward banner removed from the home screen. */
 #dailyReward{display:none!important}
 
