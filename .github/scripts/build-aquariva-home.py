@@ -22,3 +22,5 @@ crop("nav-rating.webp", (0.590, 0.900, 0.665, 0.948))
 crop("nav-profile.webp", (0.835, 0.900, 0.900, 0.948))
 print("Source concept:", source.size)
 print("Generated UI crops:", sorted(p.name for p in out.glob("*.webp")))
+
+# Build script revision: trigger the GitHub Actions asset application job.
