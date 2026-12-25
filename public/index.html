@@ -215,7 +215,7 @@ body{padding-bottom:0}
 #stage canvas{display:none!important}
 #bottleField{position:absolute;inset:0;transform:translateY(8px);display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));grid-auto-rows:1fr;align-content:center;justify-items:center;align-items:center;gap:clamp(3px,1.2vw,12px);padding:clamp(8px,2vw,18px) 1px;overflow:visible}
 .aqBottle{appearance:none;-webkit-appearance:none;position:relative;display:flex;align-items:center;justify-content:center;min-width:0;width:100%;height:100%;max-height:clamp(155px,39svh,310px);min-height:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;touch-action:manipulation;transition:transform .22s ease,filter .22s ease;z-index:1}
-.aqBottleVisual{position:relative;display:block;width:100%;height:100%;max-width:154px;max-height:clamp(155px,39svh,310px);aspect-ratio:200/382;overflow:visible}
+.aqBottleVisual{position:relative;display:block;width:auto;height:100%;max-width:100%;max-height:clamp(155px,39svh,310px);aspect-ratio:200/382;overflow:visible}
 .aqBottleVisual>.aqLiquid,.aqBottleVisual>.aqGlassImage,.aqBottleVisual>.aqMechanics{position:absolute;inset:0;width:100%;height:100%;display:block}
 .aqBottleVisual>.aqLiquid{z-index:1;overflow:visible}
 .aqBottleVisual>.aqGlassImage{z-index:2;object-fit:fill;pointer-events:none;user-select:none}
