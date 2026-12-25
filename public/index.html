@@ -201,9 +201,9 @@ body{padding-bottom:0}
 
 /* Home composition: bottles centered vertically, AquaRiva logo directly beneath. */
 #hero{justify-content:center}
-#hero:after{top:clamp(4px,1svh,9px);transform:translateY(-10%)}
-#homeLogo{display:block;flex:0 0 auto;width:min(108.24%,449px);height:clamp(85px,13.2svh,117px);margin:clamp(1px,.4svh,5px) auto 0;transform:translateY(-20%);font-size:0;line-height:0;background:url('/assets/aquariva-ui/aquariva-logo-transparent.webp') center/contain no-repeat;filter:drop-shadow(0 4px 7px rgba(0,8,24,.65)) drop-shadow(0 0 9px rgba(36,196,255,.3))}
-@media(max-height:640px){#hero:after{top:4px;transform:translateY(-10%)}#homeLogo{width:min(100.32%,383px);height:clamp(64px,10.56svh,82px);margin:0 auto;transform:translateY(-20%)}}
+#homeLogo{order:0;display:block;flex:0 0 auto;width:min(108.24%,449px);height:clamp(85px,13.2svh,117px);margin:0 auto;transform:translateY(-8%);font-size:0;line-height:0;background:url('/assets/aquariva-ui/aquariva-logo-transparent.webp') center/contain no-repeat;filter:drop-shadow(0 4px 7px rgba(0,8,24,.65)) drop-shadow(0 0 9px rgba(36,196,255,.3))}
+#hero{order:1}#hero:after{top:0;transform:translateY(0)}
+@media(max-height:640px){#homeLogo{width:min(100.32%,383px);height:clamp(64px,10.56svh,82px);margin:0 auto;transform:translateY(-8%)}#hero{order:1}#hero:after{top:0;transform:translateY(0)}}
 /* Daily reward banner removed from the home screen. */
 #dailyReward{display:none!important}
 
@@ -213,7 +213,7 @@ body{padding-bottom:0}
 <div id="drop"><div class="box"><h2>Поздравляем, вы выиграли сундук!</h2><div class="chest" id="dropArt"></div><b id="dropName"></b>
 <p>В сундуке:</p><p id="dropCoins"></p><p id="dropStars"></p><p id="dropAmount"></p><button id="dropOk">Забрать на склад</button></div></div>
 <div id="intro"></div><header><span id="ava"></span><span id="lvl"></span><span id="coins"></span></header>
-<section class="page on" id="p-home"><div id="hero"></div><b id="homeLogo" aria-label="AquaRiva">AquaRiva</b><button id="play" aria-label="Играть">Играть</button></section>
+<section class="page on" id="p-home"><b id="homeLogo" aria-label="AquaRiva">AquaRiva</b><div id="hero"></div><button id="play" aria-label="Играть">Играть</button></section>
 <section class="page" id="p-shop"></section>
 <section class="page" id="p-themes"></section>
 <section class="page" id="p-skins"></section>
