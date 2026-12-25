@@ -35,6 +35,19 @@ if bbox:
     banner = banner.crop(bbox)
 banner.save(OUT / "daily-reward-clean.png", optimize=True)
 
+# Rebuild the supplied bottle sprite alpha edge without changing the artwork.
+# Median cleanup removes isolated cutout specks; a sub-pixel blur smooths stair-step edges.
+from PIL import ImageFilter
+bottles = Image.open(OUT / "bottles-transparent.png").convert("RGBA")
+bottle_alpha = bottles.getchannel("A").filter(ImageFilter.MedianFilter(3)).filter(ImageFilter.GaussianBlur(0.45))
+bottle_alpha = bottle_alpha.point(lambda value: 0 if value < 10 else value)
+bottles.putalpha(bottle_alpha)
+bottle_bbox = bottles.getchannel("A").getbbox()
+if bottle_bbox:
+    bottles = bottles.crop(bottle_bbox)
+bottles.save(OUT / "bottles-transparent.png", optimize=True)
+print("bottles-transparent.png", bottles.size, "alpha extrema:", bottles.getchannel("A").getextrema())
+
 for name in ("brand-transparent.png", "daily-reward-clean.png"):
     im = Image.open(OUT / name).convert("RGBA")
     print(name, im.size, "alpha extrema:", im.getchannel("A").getextrema())
