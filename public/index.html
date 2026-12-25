@@ -84,10 +84,10 @@ header b{flex:1 1 auto;width:auto;max-width:clamp(96px,35vw,160px);height:clamp(
 html[lang=ru] #play{width:min(86%,360px);aspect-ratio:743/217;background-size:100% 100%}
 #dailyReward{min-height:clamp(54px,7.6svh,68px);aspect-ratio:889/192;width:min(100%,420px);border-radius:0;background-size:100% 100%;background-position:center;background-repeat:no-repeat;animation:aquariva-reward-glow 5.6s ease-in-out infinite}
 html[lang=ru] #dailyReward{width:min(100%,420px);aspect-ratio:889/192;background-size:100% 100%}
-#tabs{flex:0 0 68px;height:68px;min-height:68px;gap:0;padding:5px 4px;border-radius:18px 18px 0 0;background:rgba(4,35,62,.94);border:1px solid rgba(126,223,255,.48);border-bottom:0;align-items:stretch}
+#tabs{flex:0 0 68px;height:68px;min-height:68px;gap:0;padding:5px 4px env(safe-area-inset-bottom);box-sizing:border-box;border-radius:18px 18px 0 0;background:rgba(4,35,62,.94);border:1px solid rgba(126,223,255,.48);border-bottom:0;align-items:stretch}
 #tabs button{flex:1 1 0;min-width:0;width:25%;height:100%;min-height:0;max-height:none;gap:3px;padding:3px 2px;border:0;border-radius:0;background:transparent;color:#d9f5fa;font-size:10px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;box-shadow:none;transition:none}
 #tabs button.on{background:transparent;color:#f1ffff;box-shadow:none}
-#tabs button:before{content:"";display:block;width:26px;height:26px;flex:0 0 26px;border-radius:50%;overflow:hidden;background-position:center;background-repeat:no-repeat;background-size:cover;mask-image:radial-gradient(circle,#000 58%,transparent 76%);-webkit-mask-image:radial-gradient(circle,#000 58%,transparent 76%);font-size:0;line-height:0}
+#tabs button:before{content:"";display:block;width:26px;height:26px;flex:0 0 26px;overflow:visible;background-position:center;background-repeat:no-repeat;background-size:contain;border:0;mask:none;-webkit-mask:none;font-size:0;line-height:0}
 #tabs button[data-t=home]:before{background-image:url('/assets/aquariva-ui/nav-home.webp')}
 #tabs button[data-t=shop]:before{background-image:url('/assets/aquariva-ui/nav-shop.webp')}
 #tabs button[data-t=top]:before{background-image:url('/assets/aquariva-ui/nav-rating.webp')}
