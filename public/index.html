@@ -380,12 +380,12 @@ const AQUARIVA_GLASS_READY=new Promise(resolve=>{
 const aqDark=c=>{const n=parseInt(c.slice(1),16);return '#'+[n>>16&255,n>>8&255,n&255].map(v=>Math.round(v*.58).toString(16).padStart(2,'0')).join('')};
 function bottleSvg(i,units){
  const uid='aqglass'+i+'_'+Math.random().toString(36).slice(2,8);
- let liquid='',y=357,topIndex=-1;
+ let liquid='',defs='',y=357,topIndex=-1;
  units.forEach((u,k)=>{if(u&&u[1]>.005)topIndex=k});
  units.forEach((u,k)=>{
   if(!u||u[1]<=.005)return;
   const h=58*u[1],top=y-h,color=u[0]===11?'#416d83':hex(u[0]),gid=uid+'g'+k;
-  liquid+='<linearGradient id="'+gid+'" x1="0" x2="1"><stop offset="0" stop-color="'+aqDark(color)+'"/><stop offset=".14" stop-color="'+color+'"/><stop offset=".86" stop-color="'+color+'"/><stop offset="1" stop-color="'+aqDark(color)+'"/></linearGradient>';
+  defs+='<linearGradient id="'+gid+'" x1="0" x2="1"><stop offset="0" stop-color="'+aqDark(color)+'"/><stop offset=".14" stop-color="'+color+'"/><stop offset=".86" stop-color="'+color+'"/><stop offset="1" stop-color="'+aqDark(color)+'"/></linearGradient>';
   liquid+='<rect x="0" y="'+top+'" width="200" height="'+(h+.7)+'" fill="url(#'+gid+')"/>';
   if(k===topIndex){
    liquid+='<path d="M34 '+top+' Q52 '+(top-5)+' 70 '+top+' T106 '+top+' T142 '+top+' T166 '+top+' L166 '+(top+8)+' Q145 '+(top+11)+' 125 '+(top+8)+' T84 '+(top+8)+' T34 '+(top+8)+'Z" fill="'+color+'"/>';
@@ -401,7 +401,7 @@ function bottleSvg(i,units){
  (mechanic.curtain===i?'<path d="M29 77 H91 V278 H29Z" fill="#684a9c" fill-opacity=".88" stroke="#d8c6ff" stroke-width="3"/><path d="M60 78 V278" stroke="#f0e7ff" stroke-opacity=".5" stroke-width="3"/>':'')+
  (doneBottle?'<g class="sparkles"><path d="M20 26 L23 35 L32 38 L23 41 L20 50 L17 41 L8 38 L17 35Z M98 35 L100 42 L107 44 L100 47 L98 54 L95 47 L88 44 L95 42Z" fill="#ffe58c"/><circle cx="95" cy="15" r="3" fill="#fff3b0"/></g>':'');
  return '<div class="aqBottleVisual">'+
- '<svg class="aqLiquid" viewBox="0 0 200 382" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="'+uid+'clip"><path d="M72 102 C58 106 48 119 40 138 C34 153 33 168 33 185 V332 Q33 355 53 359 H147 Q167 355 167 332 V185 C167 168 166 153 160 138 C152 119 142 106 128 102 Z"/></clipPath></defs><g clip-path="url(#'+uid+'clip)"><defs>'+liquid.slice(liquid.indexOf('<linearGradient'),liquid.lastIndexOf('</linearGradient>')+16)+'</defs>'+liquid.replace(/<linearGradient[\s\S]*?<\/linearGradient>/g,'')+'</g></svg>'+
+ '<svg class="aqLiquid" viewBox="0 0 200 382" preserveAspectRatio="none" aria-hidden="true"><defs><clipPath id="'+uid+'clip"><path d="M72 102 C58 106 48 119 40 138 C34 153 33 168 33 185 V332 Q33 355 53 359 H147 Q167 355 167 332 V185 C167 168 166 153 160 138 C152 119 142 106 128 102 Z"/></clipPath>'+defs+'</defs><g clip-path="url(#'+uid+'clip)">'+liquid+'</g></svg>'+
  '<img class="aqGlassImage" alt="" draggable="false" src="'+AQUARIVA_GLASS_SRC+'">'+
  '<svg class="aqMechanics" viewBox="0 0 120 310" preserveAspectRatio="none" aria-hidden="true">'+overlays+'</svg></div>';
 }
