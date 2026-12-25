@@ -633,7 +633,7 @@ function hud(){
 function showLevelWin(prize,addCoins){
  if(addCoins)S.coins+=prize;
  S.wins++;$('win').querySelector('p').textContent='+'+prize+' монет';
- if(S.wins>=S.next&&total()<limit()){
+ if(!serverRequired&&S.wins>=S.next&&total()<limit()){
   const first=!S.gotFirst,r=Math.random(),t=!S.gotFirst?0:r<.7?0:r<.95?1:2;
   S.queue.push(t);fill();S.gotFirst=true;S.next=S.wins+6+Math.floor(Math.random()*7);
   $('dropName').textContent=CHESTS[t][0]+' сундук';$('dropArt').style.setProperty('--c',CHESTS[t][2]);
@@ -660,6 +660,7 @@ async function check(){
    S.serverBalanceBase=serverBalance;S.coins=Math.max(0,serverBalance+localDelta);
    S.serverProgress=result.progress;S.serverCompleted=true;
    showLevelWin(Number(result.reward)||0,false);
+   if(result.chestDrop){$('msg').textContent='Получен сундук: '+(result.chestDrop.chest_type==='normal'?'обычный':result.chestDrop.chest_type==='mythic'?'мифический':'легендарный');await syncEconomy();}
    $('next').textContent='Следующий уровень';$('next').onclick=nextLevel;
   }catch(error){
    serverError=String(error&&error.message||error);
@@ -692,14 +693,14 @@ $('undo').onclick=()=>{
  S.B=S.hist.pop();if(Array.isArray(S.serverMoves)&&S.serverMoves.length)S.serverMoves.pop();S.turn=Math.max(0,(S.turn||0)-1);while(S.B.length<V3.length)S.B.push([]);
  save();build();
 };
-$('small').onclick=()=>{S.tiny?S.tiny--:S.coins-=25;S.small=S.B.length;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:2});S.B.push([]);save();build()};
-$('add').onclick=()=>{S.flasks?S.flasks--:S.coins-=50;S.extra=true;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:4});S.B.push([]);save();build()};
-$('hint').onclick=()=>{
- const path=solve(S.B.map(b=>b.slice()));
- if(!path){$('msg').textContent='Решение не найдено. Отмените ход или добавьте колбу.';return}
- S.hints?S.hints--:S.coins-=20;save();hud();
- const[i,j]=path[0];select(i);
- $('msg').textContent='Перелейте поднятую колбу в колбу № '+(j+1)+' (слева направо)';
+$('small').onclick=async()=>{try{if(serverRequired){if(S.tiny>0){const d=await serverCall('shop',{initData:tg.initData,action:'use_small_tube'});S.tiny=Number(d.inventory?.small_tubes)||0}else await serverSpend(25,'small_tube_use')}else if(S.tiny)S.tiny--;else S.coins-=25;S.small=S.B.length;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:2});S.B.push([]);save();build()}catch(e){alert(e.message)}};
+$('add').onclick=async()=>{try{if(serverRequired){if(S.flasks>0){const d=await serverCall('shop',{initData:tg.initData,action:'activate_extra_tube'});S.flasks=Number(d.inventory?.extra_tubes)||0}else await serverSpend(50,'extra_tube_use')}else if(S.flasks)S.flasks--;else S.coins-=50;S.extra=true;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:4});S.B.push([]);save();build()}catch(e){alert(e.message)}};
+$('hint').onclick=async()=>{
+ try{const path=solve(S.B.map(b=>b.slice()));if(!path)throw new Error('Решение не найдено');const move={from:path[0][0],to:path[0][1]};
+  if(serverRequired){if(S.hints>0){const d=await serverCall('shop',{initData:tg.initData,action:'use_hint',level:S.level});S.hints=Number(d.inventory?.hints)||0}else await serverSpend(20,'hint_use')}
+  else if(S.hints)S.hints--;else S.coins-=20;
+  save();hud();select(move.from);$('msg').textContent='Перелейте поднятую колбу в колбу № '+(move.to+1)+' (слева направо)';
+ }catch(e){$('msg').textContent=e.message}
 };
 /* ---- Вкладки ---- */
 const THEMES={lagoon:['Лагуна','#17606b','#082a3a'],sunset:['Закат','#8a3f68','#2b1744'],forest:['Лес','#2f6b3f','#0c2b22']};
@@ -712,11 +713,11 @@ function row(page,text,label,fn,off){
  const c=el('div','',page,'card');el('span',text,c);
  if(label){const b=el('button',label,c);b.disabled=!!off;b.onclick=fn}
 }
-function buy(price,apply,back='shop'){if(S.coins<price)return;S.coins-=price;apply();save();hud();show(back)}
+async function buy(price,apply,back='shop'){if(serverRequired){try{await serverSpend(price,'cosmetic_purchase');apply();save();hud();show(back)}catch(e){alert(e.message)}return}if(S.coins<price)return;S.coins-=price;apply();save();hud();show(back)}
 function item(p,list,key,id,label,page){ // выбрать или купить за 150 монет
- const own=S[list].includes(id),use=()=>{S[key]=id;theme()};
+ const cosmeticSuffix=/^[a-z0-9_]+$/i.test(String(id))?String(id):Array.from(String(id)).map(ch=>ch.codePointAt(0).toString(16)).join('_');const cosmeticId=list.slice(0,-1)+'_'+cosmeticSuffix;const own=(list==='avatars'&&AVATARS.indexOf(id)<FREE)||(serverRequired?(S.serverCosmetics||[]).includes('cosmetic_'+cosmeticId):S[list].includes(id)),use=()=>{S[key]=id;theme()};
  row(p,label,S[key]===id?'Выбран':own?'Выбрать':'Купить за 150 монет',
-  ()=>own?(use(),save(),show(page)):buy(150,()=>{S[list].push(id);use()},page),S[key]===id||(!own&&S.coins<150));
+  async()=>{if(own){use();save();show(page);return}try{if(serverRequired)await serverCosmetic(cosmeticId);else await buy(150,()=>S[list].push(id),page);if(!S[list].includes(id))S[list].push(id);use();save();show(page)}catch(e){alert(e.message)}},S[key]===id||(!own&&S.coins<150));
 }
 const AD_BLOCK_ID=''; // реклама за награду (Block ID из Adsgram)
 const AD_INTER_ID=''; // реклама между уровнями, каждые 4 уровня
@@ -727,18 +728,79 @@ function watchAd(reward){
  ad=ad||Adsgram.init({blockId:AD_BLOCK_ID});
  ad.show().then(()=>{reward();save();hud();show('ads')}).catch(()=>{});
 }
+
+function requestId(){return crypto.randomUUID?crypto.randomUUID(): 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
+async function economyCall(body){if(!serverReady||!tg||!tg.initData)throw new Error('Нет авторизации Telegram');return serverCall('economy',{initData:tg.initData,...body})}
+async function syncShop(){
+ if(!serverRequired||!serverReady)return;
+ const d=await serverCall('shop',{initData:tg.initData,action:'status'});
+ S.hints=Number(d.inventory?.hints)||0;S.flasks=Number(d.inventory?.extra_tubes)||0;S.tiny=Number(d.inventory?.small_tubes)||0;
+ S.coins=Number(d.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;S.serverInventory=d.inventory;save();hud();
+}
+async function syncEconomy(){
+ if(!serverRequired||!serverReady)return;
+ const d=await economyCall({action:'status'});
+ S.serverChests=d.chests||[];S.serverCosmetics=d.cosmetics||[];
+ if(d.progress){S.coins=Number(d.progress.aqua_coins)||0;S.serverBalanceBase=S.coins}
+ S.serverInventory=d.inventory||S.serverInventory;
+ const slotNums=(S.serverCosmetics||[]).map(k=>k.match(/^cosmetic_chest_slot_([0-9]+)$/)).filter(Boolean).map(m=>Number(m[1]));S.slots=Math.max(2,...slotNums);
+ save();hud();return d;
+}
+async function serverConsumable(sku,back='shop'){
+ const d=await serverCall('shop',{initData:tg.initData,action:'purchase',sku,requestId:requestId()});
+ S.coins=Number(d.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;
+ const inv=d.inventory||{};S.hints=Number(inv.hints)||0;S.flasks=Number(inv.extra_tubes)||0;S.tiny=Number(inv.small_tubes)||0;
+ S.serverInventory=inv;save();hud();show(back);
+}
+async function serverCosmetic(key,cost=150){
+ const d=await economyCall({action:'purchase_cosmetic',itemKey:'cosmetic_'+key,cost,requestId:requestId()});
+ S.coins=Number(d.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;
+ S.serverCosmetics=[...(S.serverCosmetics||[]),'cosmetic_'+key];save();hud();
+}
+async function serverSpend(amount,reason){
+ const d=await economyCall({action:'spend',amount,reason,requestId:requestId()});
+ S.coins=Number(d.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;save();hud();return d;
+}
+async function refreshTasksPage(p){
+ p.textContent='';el('h2','Задания и ежедневные награды',p);
+ row(p,'Вернуться в кабинет','Назад',()=>show('me'));
+ try{
+  const [daily,tasks]=await Promise.all([
+   serverCall('daily-reward',{initData:tg.initData,claim:false}),
+   serverCall('player-tasks',{initData:tg.initData})
+  ]);
+  const claimed=daily.claimedToday;
+  row(p,'Ежедневная награда: '+(claimed?'уже получена сегодня':'+25 монет'),claimed?'Получено':'Забрать',async()=>{
+   try{const r=await serverCall('daily-reward',{initData:tg.initData,claim:true});if(r.progress){S.coins=Number(r.progress.aqua_coins)||0;S.serverBalanceBase=S.coins}save();hud();show('tasks')}catch(e){alert(e.message)}
+  },claimed);
+  const data=tasks.tasks||{},missions=data.missions||[],claimedKeys=(data.claimed_missions||[]).map(x=>x.key);
+  el('h2','Ежедневные и недельные задания',p);
+  missions.forEach(m=>{
+   const done=Number(m.progress)>=Number(m.target),claimedAlready=claimedKeys.includes(m.key);
+   row(p,m.key==='daily_1_level'?'Пройти 1 уровень сегодня':m.key==='daily_3_levels'?'Пройти 3 уровня сегодня':'Пройти 5 уровней за неделю',
+    claimedAlready?'Получено':done?'Забрать +'+m.reward:' '+m.progress+'/'+m.target,
+    async()=>{try{const r=await serverCall('player-tasks',{initData:tg.initData,claimKey:m.key});S.coins=Number(r.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;save();hud();show('tasks')}catch(e){alert(e.message)}},!done||claimedAlready);
+  });
+  el('h2','Достижения',p);
+  const earnedAchievements=data.claimed_achievements||[];(data.achievements||[]).forEach(a=>row(p,a.key+' · '+(earnedAchievements.includes(a.key)?'Получено':a.progress+'/'+a.target+' · '+a.reward+' монет')));
+  S.coins=Number(tasks.progress?.aqua_coins)||S.coins;S.serverBalanceBase=S.coins;save();hud();
+ }catch(e){row(p,'Не удалось загрузить задания: '+e.message);row(p,'Откройте игру в Telegram и повторите.')}
+}
+
 const pages={
+ tasks(p){refreshTasksPage(p)},
  home(){ dailyState(); },
  game(){fit()},
  shop(p){
-  el('h2','Подсказки за монеты',p);
-  const packs=[['1 подсказка',50,()=>S.hints++],['1 большая колба',50,()=>S.flasks++],['1 маленькая баночка',25,()=>S.tiny++]];
-  packs.forEach(([t,c,f])=>row(p,t+' за '+c+' монет','Купить',()=>buy(c,f),S.coins<c));
+  el('h2','Предметы и усиления',p);
+  if(serverRequired&&serverReady){[['1 подсказка', 'hint_1',30],['5 подсказок','hint_5',125],['10 подсказок','hint_10',225],['Большая колба','extra_tube_1',100],['Маленькая баночка','small_tube_1',25]].forEach(([t,sku,c])=>row(p,t+' · '+c+' монет','Купить',()=>serverConsumable(sku),S.coins<c));}
+  else {const packs=[['1 подсказка',50,()=>S.hints++],['1 большая колба',50,()=>S.flasks++],['1 маленькая баночка',25,()=>S.tiny++]];packs.forEach(([t,c,f])=>row(p,t+' за '+c+' монет','Купить',()=>buy(c,f),S.coins<c));}
   el('h2','Оформление',p);
   row(p,'Фоны игры','Открыть',()=>show('themes'));
   row(p,'Фоны колб','Открыть',()=>show('skins'));
   row(p,'Аватары','Открыть',()=>show('avatars'));
   el('h2','Бонусы',p);
+  row(p,'Задания и ежедневные награды','Открыть',()=>show('tasks'));
   row(p,'Награды за рекламу','Открыть',()=>show('ads'));
  },
  skins(p){
@@ -755,9 +817,9 @@ const pages={
   el('h2','Фоны',p);
   row(p,'Вернуться в магазин','Назад',()=>show('shop'));
   for(const[k,t]of Object.entries(THEMES)){
-   const own=S.themes.includes(k),use=()=>{S.theme=k;theme()};
+   const own=serverRequired?(S.serverCosmetics||[]).includes('cosmetic_theme_'+k):S.themes.includes(k),use=()=>{S.theme=k;theme()};
    row(p,'«'+t[0]+'»'+(own?'':' за 150 монет'),S.theme===k?'Выбран':own?'Выбрать':'Купить',
-    ()=>own?(use(),save(),show('themes')):buy(150,()=>{S.themes.push(k);use()},'themes'),S.theme===k||(!own&&S.coins<150));
+    async()=>{if(own){use();save();show('themes');return}try{if(serverRequired)await serverCosmetic('theme_'+k);else await buy(150,()=>S.themes.push(k),'themes');if(!S.themes.includes(k))S.themes.push(k);use();save();show('themes')}catch(e){alert(e.message)}},S.theme===k||(!own&&S.coins<150));
   }
  },
  ads(p){
@@ -769,6 +831,14 @@ const pages={
  },
  store(p,got){
   el('h2','Склад сундуков',p);
+  if(serverRequired&&!serverReady){row(p,'Сервер недоступен. Сундуки и монеты не изменяются без подтверждения сервера.');return}
+  if(serverRequired&&serverReady){
+   row(p,'Вернуться в кабинет','Назад',()=>show('me'));
+   const chests=S.serverChests||[];row(p,'На серверном складе: '+chests.length);
+   if(!chests.length)row(p,'Сундуки будут начисляться за прохождение каждого пятого уровня.');
+   chests.forEach(ch=>{const title=ch.chest_type==='normal'?'Обычный':ch.chest_type==='mythic'?'Мифический':'Легендарный';if(ch.status==='stored')row(p,title+' сундук','Открыть',async()=>{try{await economyCall({action:'start_chest',chestId:ch.id});await syncEconomy();show('store')}catch(e){alert(e.message)}});else{const ready=Date.parse(ch.ready_at)<=Date.now();row(p,title+' сундук · '+(ready?'готов к открытию':'до '+new Date(ch.ready_at).toLocaleString()),ready?'Забрать':'Ожидание',async()=>{try{const r=await economyCall({action:'claim_chest',chestId:ch.id});S.coins=Number(r.progress?.aqua_coins)||S.coins;S.serverBalanceBase=S.coins;await syncEconomy();save();hud();show('store',r.claim?.reward)}catch(e){alert(e.message)}},!ready) }});
+   if(got)row(p,'Получено монет: '+got);return;
+  }
   row(p,'Вернуться в кабинет','Назад',()=>show('me'));
   if(got)row(p,'Из сундука выпало монет: '+got);
   fill();row(p,'Сундуков на складе: '+total()+' из '+limit());
@@ -781,7 +851,7 @@ const pages={
     el('b','🔒',c);
     if(k>S.slots){c.disabled=true;continue}
     el('span','Купить за '+price+' монет',c);c.disabled=S.coins<price;
-    c.onclick=()=>{S.coins-=price;S.slots++;save();hud();show('store')};
+    c.onclick=()=>{if(serverRequired){serverCosmetic('chest_slot_'+(S.slots+1),price).then(()=>{S.slots++;save();show('store')}).catch(e=>alert(e.message));return}S.coins-=price;S.slots++;save();hud();show('store')};
    }else if(t===null){el('span','Пустой слот',c);c.disabled=true}
    else{
     const[name,hours,color]=CHESTS[t],mine=S.open&&S.open.i===k;
@@ -832,6 +902,7 @@ const pages={
   el('h2',S.avatar,p);
   el('h2',u?[u.first_name,u.last_name].filter(Boolean).join(' '):'Гость',p);
   row(p,u?'Telegram ID: '+u.id:'Откройте игру в Telegram, чтобы увидеть профиль');
+  row(p,'Задания и ежедневные награды','Открыть',()=>show('tasks'));
   row(p,'Склад сундуков','Открыть',()=>show('store'));
   row(p,'Пригласить друга','Открыть',()=>show('invite'));
   row(p,'Статистика','Открыть',()=>show('stats'));
@@ -1093,6 +1164,8 @@ function show(name,arg){
  const p=$('p-'+name);if(name!=='home'&&name!=='game')p.textContent='';
  pages[name](p,arg);
  if(name==='invite'&&refCount===null&&!refError)refSync();
+ if(name==='store'&&serverRequired&&serverReady)syncEconomy().then(()=>{if($('p-store').classList.contains('on')){const p=$('p-store');p.textContent='';pages.store(p)}}).catch(e=>{$('msg').textContent=e.message});
+ 
 }
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 $('play').onclick=()=>show('game');
@@ -1100,15 +1173,11 @@ const today=()=>new Date().toDateString();
 const dailyState=()=>{};
 
 dailyState();
-$('mix').onclick=()=>{
- const old=S.B,keep=b=>!b.length||done(b);
- for(let t=0;t<40;t++){
-  const u=old.filter(b=>!keep(b)).flat();
-  for(let i=u.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[u[i],u[j]]=[u[j],u[i]]}
-  const B=old.map(b=>keep(b)?b.slice():u.splice(0,b.length));
-  if(!solved(B)&&solve(B)){S.B=B;S.coins-=40;S.hist=[];S.serverTrackable=false;S.serverMoves=[];S.hide=null;save();build();return}
- }
- $('msg').textContent='Перемешать не получилось, монеты не списаны';
+$('mix').onclick=async()=>{
+ const old=S.B,keep=b=>!b.length||done(b);let shuffled=null;
+ for(let t=0;t<40;t++){const u=old.filter(b=>!keep(b)).flat();for(let i=u.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[u[i],u[j]]=[u[j],u[i]]}const B=old.map(b=>keep(b)?b.slice():u.splice(0,b.length));if(!solved(B)&&solve(B)){shuffled=B;break}}
+ if(!shuffled){$('msg').textContent='Перемешать не получилось, монеты не списаны';return}
+ try{if(serverRequired)await serverSpend(40,'mix_use');else S.coins-=40;S.B=shuffled;S.hist=[];if(serverRequired){S.serverMoves=S.serverMoves||[];S.serverMoves.push({type:'mix',board:shuffled.map(t=>t.slice())});S.serverTrackable=true}else{S.serverTrackable=false;S.serverMoves=[]}S.hide=null;save();build()}catch(e){$('msg').textContent=e.message}
 };
 addEventListener('resize',()=>fit());
 
@@ -1123,6 +1192,7 @@ async function startAquaRiva(){
    else if(S.B&&!S.serverTrackable){/* keep the in-progress legacy board; next level will be tracked */}
    S.coins=Math.max(0,Number(progress.aqua_coins)||0);S.serverBalanceBase=S.coins;
    S.serverProgress=progress;S.serverPlayer=auth.player||null;
+   await Promise.all([syncShop(),syncEconomy()]);
   }catch(error){serverReady=false;serverError=String(error&&error.message||error)}
  }
  if(S.B){build();if(solved(S.B))check()}else load(S.level);
