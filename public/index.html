@@ -673,7 +673,8 @@ async function check(){
   }catch(error){
    serverError=String(error&&error.message||error);
    $('msg').textContent='Не удалось сохранить победу: '+serverError;
-   $('win').querySelector('p').textContent='Сохранение не выполнено';
+   // Keep the win dialog open and expose the actual server response, not a generic failure.
+   $('win').querySelector('p').textContent='Ошибка сохранения: '+serverError;
    $('win').style.display='block';$('next').disabled=false;$('next').textContent='Повторить';$('next').onclick=()=>check();
   }finally{busy=false;S.serverCompleting=false;hud();save()}
   return;
