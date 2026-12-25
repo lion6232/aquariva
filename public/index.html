@@ -451,18 +451,31 @@ html[lang=ru] #dailyReward{width:min(88%,380px)}
 #homeLogo{
   width:min(115%,506px);
   height:clamp(78px,13.225svh,129px);
-  transform:translate(-50%,18px);
+  transform:translate(-50%,28px);
 }
 @media (max-height:700px){
-  #homeLogo{height:clamp(67px,11.5svh,87px);transform:translate(-50%,14px)}
+  #homeLogo{height:clamp(67px,11.5svh,87px);transform:translate(-50%,24px)}
 }
 @media (max-height:580px){
-  #homeLogo{height:62px;transform:translate(-50%,10px)}
+  #homeLogo{height:62px;transform:translate(-50%,20px)}
 }
 
 
 /* Верхняя строка профиля: небольшое визуальное смещение вниз. */
 body>header{transform:translateY(5px)}
+
+
+/* Баночки на главном экране: увеличить изображение на 10%. */
+#hero:after{
+  height:clamp(152px,34.1svh,275px);
+  max-height:37.4svh;
+}
+@media (max-height:700px){
+  #hero:after{height:clamp(130px,28.6svh,202px);max-height:30.8svh}
+}
+@media (max-height:580px){
+  #hero:after{height:25.3svh;max-height:25.3svh}
+}
 
 </style>
 </head>
