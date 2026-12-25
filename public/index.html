@@ -685,8 +685,8 @@ $('next').onclick=nextLevel;
 $('restart').onclick=()=>{
  if(solved(S.B))return nextLevel();
  const tiny=S.small>=0;S.small=-1;
- const base=generate(S.level);if(S.extra)base.push([]);if(tiny){S.small=base.length;base.push([])}
- S.B=base;S.hist=[];S.serverMoves=[];S.serverExtraTubes=[];S.serverTrackable=true;S.serverCompleted=false;S.turn=0;S.hide=null;save();$('msg').textContent='';build();
+ const base=generate(S.level);S.serverExtraTubes=[];if(S.extra){S.serverExtraTubes.push({index:base.length,capacity:4});base.push([])}if(tiny){S.small=base.length;S.serverExtraTubes.push({index:base.length,capacity:2});base.push([])}
+ S.B=base;S.hist=[];S.serverMoves=[];S.serverTrackable=true;S.serverCompleted=false;S.turn=0;S.hide=null;save();$('msg').textContent='';build();
 };
 $('undo').onclick=()=>{
  S.B=S.hist.pop();if(Array.isArray(S.serverMoves)&&S.serverMoves.length)S.serverMoves.pop();S.turn=Math.max(0,(S.turn||0)-1);while(S.B.length<V3.length)S.B.push([]);
@@ -1125,7 +1125,7 @@ async function startAquaRiva(){
    S.serverProgress=progress;S.serverPlayer=auth.player||null;
   }catch(error){serverReady=false;serverError=String(error&&error.message||error)}
  }
- if(S.B){build();if(solved(S.B))$('win').style.display='block'}else load(S.level);
+ if(S.B){build();if(solved(S.B))check()}else load(S.level);
  cleanAvatar();theme();show('home');if(!S.intro)intro(0);applyLanguage(S.lang);
  if(serverRequired&&!serverReady){$('msg').textContent='Сервер AquaRiva недоступен: '+serverError}
  refSync();
