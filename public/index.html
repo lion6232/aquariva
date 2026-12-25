@@ -398,7 +398,7 @@ function watchAd(reward){
  ad.show().then(()=>{reward();save();hud();show('ads')}).catch(()=>{});
 }
 const pages={
- home(){ $('homeInfo').textContent='Пройдено: '+S.wins; $('homeHint').textContent=S.wins?'Продолжайте подводное приключение':'Нажмите «Играть», чтобы начать сортировку'; dailyState(); },
+ home(){ dailyState(); },
  game(){fit()},
  shop(p){
   el('h2','Подсказки за монеты',p);
@@ -588,8 +588,6 @@ AquaRiva|AquaRiva|AquaRiva
 Кабинет|Кабінет|Profile
 Играть|Грати|Play
 Уровень #|Рівень #|Level #
-Пройдено: #|Пройдено: #|Completed: #
-Нажмите «Играть», чтобы начать сортировку|Натисніть «Грати», щоб почати сортування|Tap Play to start sorting
 Продолжайте подводное приключение|Продовжуйте підводну пригоду|Continue your underwater adventure
 Серия #|Серія #|Streak #
 Бонус|Бонус|Bonus
