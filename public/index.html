@@ -1182,23 +1182,30 @@ $('mix').onclick=async()=>{
 addEventListener('resize',()=>fit());
 
 async function startAquaRiva(){
- if(serverRequired){
-  try{
-   const auth=await serverCall('telegram-auth',{initData:tg.initData,legacy:{level:S.level,coins:S.coins}});
-   serverReady=true;serverError='';
-   const progress=auth.progress||{};
-   const serverLevel=Math.max(1,Number(progress.current_level)||1);
-   if(serverLevel!==Number(S.level)){S.level=serverLevel;S.B=null;S.serverMoves=[];S.serverExtraTubes=[];S.serverTrackable=true;S.serverCompleted=false}
-   else if(S.B&&!S.serverTrackable){/* keep the in-progress legacy board; next level will be tracked */}
-   S.coins=Math.max(0,Number(progress.aqua_coins)||0);S.serverBalanceBase=S.coins;
-   S.serverProgress=progress;S.serverPlayer=auth.player||null;
-   await Promise.all([syncShop(),syncEconomy()]);
-  }catch(error){serverReady=false;serverError=String(error&&error.message||error)}
- }
+ // Render cached/local state immediately; never hold the game screen behind network requests.
  if(S.B){build();if(solved(S.B))check()}else load(S.level);
  S.avatar='';S.avatars=[];theme();show('home');if(!S.intro)intro(0);applyLanguage(S.lang);
- if(serverRequired&&!serverReady){$('msg').textContent='Сервер AquaRiva недоступен: '+serverError}
  refSync();
+
+ if(!serverRequired)return;
+ // Server reconciliation runs in the background while the player already sees the game.
+ try{
+  const auth=await serverCall('telegram-auth',{initData:tg.initData,legacy:{level:S.level,coins:S.coins}});
+  serverReady=true;serverError='';
+  const progress=auth.progress||{};
+  const serverLevel=Math.max(1,Number(progress.current_level)||1);
+  const levelChanged=serverLevel!==Number(S.level);
+  if(levelChanged){S.level=serverLevel;S.B=null;S.serverMoves=[];S.serverExtraTubes=[];S.serverTrackable=true;S.serverCompleted=false}
+  else if(S.B&&!S.serverTrackable){/* keep the in-progress legacy board; next level will be tracked */}
+  S.coins=Math.max(0,Number(progress.aqua_coins)||0);S.serverBalanceBase=S.coins;
+  S.serverProgress=progress;S.serverPlayer=auth.player||null;
+  if(levelChanged){load(S.level)}else{hud();save()}
+  // Shop and chest data are secondary: do not delay profile, level or balance rendering.
+  Promise.all([syncShop(),syncEconomy()]).catch(error=>{serverError=String(error&&error.message||error)});
+ }catch(error){
+  serverReady=false;serverError=String(error&&error.message||error);
+  $('msg').textContent='Сервер AquaRiva недоступен: '+serverError;
+ }
 }
 startAquaRiva();
 </script>
