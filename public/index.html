@@ -628,7 +628,7 @@ function hud(){
  action('add','🧪',tr('Колба 50').replace(/\s*50$/,''),S.flasks?'×'+S.flasks:'🪙 50',off||S.extra||(!S.flasks&&S.coins<50));
  action('small','⚗️',tr('Баночка 25').replace(/\s*25$/,''),S.tiny?'×'+S.tiny:'🪙 25',off||S.small>=0||(!S.tiny&&S.coins<25));
  action('mix','🌀',tr('Микс 40').replace(/\s*40$/,''),'🪙 40',off||S.coins<40);
- action('restart','⟲',tr('Заново'),'',busy);
+ action('restart',solved(S.B)?'➜':'⟲',solved(S.B)?tr('Следующий уровень'):tr('Заново'),'',busy);
 }
 function showLevelWin(prize,addCoins){
  if(addCoins)S.coins+=prize;
