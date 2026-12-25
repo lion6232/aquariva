@@ -29,7 +29,9 @@ jobs:
           s=s.replace("background:url('/assets/aquariva-ui/bottles.webp') center/contain no-repeat", "background:url('/assets/aquariva-ui/bottles-transparent.png') center/contain no-repeat")
           s=s.replace("background-image:url('/assets/aquariva-ui/play.webp')", "background-image:url('/assets/aquariva-ui/play-transparent.png')")
           s=s.replace("background-image:url('/assets/aquariva-ui/daily-reward.webp');mix-blend-mode:screen", "background-image:url('/assets/aquariva-ui/daily-reward-transparent.png')")
-          s=s.replace("background-image:url('/assets/aquariva-ui/daily-reward.webp')", "background-image:url('/assets/aquariva-ui/daily-reward-transparent.png')")
+          s=s.replace("background-image:url('/assets/aquariva-ui/daily-reward.webp')", "background-image:url('/assets/aquariva-ui/daily-reward-clean.png')")
+          s=s.replace("background-image:url('/assets/aquariva-ui/daily-reward-transparent.png')", "background-image:url('/assets/aquariva-ui/daily-reward-clean.png')")
+          s=s.replace("background:url('/assets/aquariva-ui/brand.webp')", "background:url('/assets/aquariva-ui/brand-transparent.png')")
           p.write_text(s)
           PY
       - name: Commit transparent home assets
