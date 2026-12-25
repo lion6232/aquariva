@@ -44,3 +44,5 @@ print("Transparent assets generated:")
 for p in sorted(OUT.glob("*-transparent.png")):
     im = Image.open(p)
     print(p, im.size, im.getchannel("A").getextrema())
+
+# Trigger workflow after installing its workflow definition.
