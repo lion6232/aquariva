@@ -49,13 +49,13 @@ header b{flex:0 1 160px;min-width:0;height:54px;margin-right:auto;font-size:0;ba
 h2{text-shadow:0 2px 6px #001a33}
 #p-home{overflow:hidden;gap:8px;padding:4px 0 8px}
 #hero{flex:1;min-height:0;width:100%;margin:0;display:flex;flex-direction:column;align-items:center;font-size:0}
-#hero:after{content:"";flex:1;min-height:0;width:100%;background:url('/assets/aquariva-ui/bottles-transparent.png') center/contain no-repeat;-webkit-mask-image:radial-gradient(closest-side,#000 75%,transparent);mask-image:radial-gradient(closest-side,#000 75%,transparent)}
+#hero:after{content:"";flex:1;min-height:0;width:100%;background:none center/contain no-repeat;-webkit-mask-image:radial-gradient(closest-side,#000 75%,transparent);mask-image:radial-gradient(closest-side,#000 75%,transparent)}
 #play,#dailyReward{flex:0 0 auto;width:min(92%,420px);margin:0 auto;border-radius:999px;border:2px solid #8ffff0;font-weight:800;font-size:20px}
 #play{min-height:72px;background:linear-gradient(#2fe3c8,#079c8d);color:#fff}
 #dailyReward{min-height:62px;background:linear-gradient(#1568a8,#062b5e);border-color:#ffd66b;color:#fff;font-size:17px}
 html[lang=ru] #play,html[lang=ru] #dailyReward{border:0;color:transparent;font-size:0;min-height:0;background:center/100% 100% no-repeat}
 html[lang=ru] #play{aspect-ratio:743/217;background-image:url('/assets/aquariva-ui/play-transparent.png')}
-html[lang=ru] #dailyReward{aspect-ratio:889/192;width:min(92%,420px);border-radius:0;background-image:url('/assets/aquariva-ui/daily-reward-clean.png');background-size:contain;background-position:center;background-repeat:no-repeat}
+html[lang=ru] #dailyReward{aspect-ratio:889/192;width:min(92%,420px);border-radius:0;background-image:none;background-size:contain;background-position:center;background-repeat:no-repeat}
 #tabs button[data-t=home]:before{content:"🏠"}
 #tabs button[data-t=shop]:before{content:"🛒"}
 #tabs button[data-t=top]:before{content:"🏆"}
@@ -187,6 +187,23 @@ button:focus-visible{outline:2px solid #fff2a8;outline-offset:2px}
 #tabs button[data-t=top]:before{content:"";background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dffaff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a4 4 0 0 0 4 4M17 6h3v2a4 4 0 0 1-4 4'/%3E%3C/svg%3E")}
 #tabs button[data-t=me]:before{content:"";background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dffaff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E")}
 body{padding-bottom:0}
+
+/* Remove the previous home-screen bottle and reward artwork. */
+#hero:after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+}
+#dailyReward {
+  background-image: none !important;
+}
+html[lang="ru"] #dailyReward {
+  background: linear-gradient(180deg, #1568a8, #062b5e) !important;
+  color: #fff !important;
+  font-size: 17px !important;
+  min-height: 62px !important;
+  aspect-ratio: auto !important;
+}
 </style>
 </head>
 <body>
