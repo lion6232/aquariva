@@ -1,0 +1,70 @@
+name: Apply AquaRiva home screen assets
+
+on:
+  push:
+    paths:
+      - ".github/scripts/build-aquariva-home.py"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply-home:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install image processor
+        run: pip install pillow
+      - name: Generate precise asset crops and update home screen
+        run: |
+          python .github/scripts/build-aquariva-home.py
+          python - <<'PY'
+          from pathlib import Path
+          p = Path("public/index.html")
+          s = p.read_text()
+          old = '<style>'
+          css = """
+          /* AquaRiva supplied-art home screen */
+          body{background:#031c35 url('/assets/AquaRiva_Premium_Underwater_Assets_v1/backgrounds/aquariva_underwater_world.webp') center center/cover fixed no-repeat!important;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
+          body:before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(0,26,58,.16),rgba(0,35,70,.20) 52%,rgba(0,13,37,.68));pointer-events:none;z-index:0}
+          body>*{position:relative;z-index:1}
+          header{height:76px;min-height:76px;gap:7px;padding:5px 0;align-items:center}
+          header b{display:block;width:47%;height:64px;flex:0 1 47%;margin-right:auto;background:url('/assets/aquariva-ui/brand.webp') left center/contain no-repeat;font-size:0}
+          #ava{width:38px;height:38px;border:2px solid #8eeaff;border-radius:50%;background:linear-gradient(145deg,#1a75a7,#06345e);display:grid;place-items:center;font-size:22px}
+          #lvl,#coins{white-space:nowrap;font-size:11px;font-weight:800;padding:8px 9px;border:1px solid #70dfff;border-radius:18px;background:linear-gradient(180deg,#155f9a,#062d5d);box-shadow:inset 0 1px 5px #b9f6ff55,0 2px 8px #00182b99}
+          .page{min-height:0}
+          #p-home{overflow:hidden;justify-content:space-between;gap:4px;padding:4px 0 8px}
+          #hero{flex:1;min-height:0;width:100%;margin:0 auto 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;font-size:0;background:transparent}
+          #homeInfo{font:700 clamp(15px,3.8vw,20px) system-ui!important;color:#efffff;text-shadow:0 2px 6px #002a57;margin:0!important;padding:8px 12px;border:1px solid #8cecff;border-radius:18px;background:linear-gradient(180deg,#12609aee,#062b5eee);box-shadow:inset 0 1px 8px #c3f8ff66;width:min(82%,360px)}
+          #hero:before{content:"";display:block;flex:1;min-height:8px}
+          #hero:after{content:"";display:block;flex:0 1 70%;width:100%;max-height:390px;min-height:180px;background:url('/assets/aquariva-ui/bottles.webp') center center/contain no-repeat}
+          #play{flex:0 0 clamp(70px,17vw,104px);width:min(88%,520px);min-height:0;margin:0 auto 7px;border:0;border-radius:28px;background:url('/assets/aquariva-ui/play.webp') center/100% 100% no-repeat;box-shadow:none;font-size:0;color:transparent}
+          #dailyReward{display:block;flex:0 0 clamp(70px,15vw,94px);width:min(94%,540px);margin:0 auto 8px;border:0;border-radius:18px;background:url('/assets/aquariva-ui/daily-reward.webp') center/100% 100% no-repeat;box-shadow:none;font-size:0;color:transparent}
+          #tabs{height:76px;min-height:76px;gap:0;padding:4px 0 0;border:1px solid #7edfff;border-bottom:0;border-radius:25px 25px 0 0;background:linear-gradient(180deg,#064b82ee,#031b43f5);box-shadow:0 -4px 18px #22cfff55;justify-content:space-around}
+          #tabs button{position:relative;min-height:66px;border:0;border-radius:14px;background:transparent;color:#e8faff;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+          #tabs button:before{content:"";width:34px;height:34px;display:block;background-position:center;background-size:contain;background-repeat:no-repeat;filter:drop-shadow(0 1px 3px #8eefff)}
+          #tabs button[data-t="home"]:before{background-image:url('/assets/aquariva-ui/nav-home.webp')}
+          #tabs button[data-t="shop"]:before{background-image:url('/assets/aquariva-ui/nav-shop.webp')}
+          #tabs button[data-t="top"]:before{background-image:url('/assets/aquariva-ui/nav-rating.webp')}
+          #tabs button[data-t="me"]:before{background-image:url('/assets/aquariva-ui/nav-profile.webp')}
+          #tabs button.on{color:#fff;background:linear-gradient(180deg,#2dbbe766,#0874b866);box-shadow:inset 0 0 12px #9ef5ff55}
+          #tabs button.on:after{content:"";position:absolute;bottom:1px;left:18%;right:18%;height:3px;border-radius:5px;background:#80f5ff;box-shadow:0 0 9px #80f5ff}
+          @media(max-height:700px){header{height:62px;min-height:62px}#hero:after{max-height:250px}#play{flex-basis:64px}#dailyReward{flex-basis:64px}#tabs{height:66px;min-height:66px}}
+          """
+          s = s.replace(old, old + css, 1)
+          s = s.replace('<div id="hero">AquaRiva<p id="homeInfo" style="font:16px system-ui;margin-top:12px"></p></div><button id="play">Играть</button>', '<div id="hero"><p id="homeInfo"></p></div><button id="play" aria-label="Играть">Играть</button><button id="dailyReward" aria-label="Ежедневная награда">Ежедневная награда</button>')
+          s = s.replace("$('play').onclick=()=>show('game');", "$('play').onclick=()=>show('game');\n$('dailyReward').onclick=()=>show('store');")
+          p.write_text(s)
+          PY
+      - name: Commit generated art and home screen
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/index.html public/assets/aquariva-ui
+          git commit -m "Apply AquaRiva premium home screen artwork"
+          git pull --rebase origin main
+          git push
