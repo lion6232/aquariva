@@ -649,9 +649,12 @@ function showLevelWin(prize,addCoins){
 async function check(){
  if(!solved(S.B)||S.serverCompleted||S.serverCompleting)return;
  const prize=[25,40,60][tier(S.level)];
+ $('win').style.display='block';
+ $('win').querySelector('p').textContent=serverRequired?'Сохраняем победу на сервере…':'+'+prize+' монет';
+ $('next').textContent='Сохранение…';$('next').disabled=true;
  if(serverRequired){
-  if(!serverReady){$('msg').textContent='Нет связи с сервером. Победа пока не сохранена.';$('win').querySelector('p').textContent='Ожидается подключение';$('win').style.display='block';$('next').textContent='Повторить';$('next').onclick=()=>check();return}
-  if(!S.serverTrackable){$('msg').textContent='Этот уровень начат до включения синхронизации. Завершите его локально; следующий уровень уже будет сохраняться на сервер.';$('win').querySelector('p').textContent='Прогресс этого уровня не синхронизирован';$('win').style.display='block';$('next').textContent='Следующий уровень';$('next').onclick=nextLevel;return}
+  if(!serverReady){$('next').disabled=false;$('msg').textContent='Нет связи с сервером. Победа пока не сохранена.';$('win').querySelector('p').textContent='Ожидается подключение';$('win').style.display='block';$('next').disabled=false;$('next').textContent='Повторить';$('next').onclick=()=>check();return}
+  if(!S.serverTrackable){$('next').disabled=false;$('msg').textContent='Этот уровень начат до включения синхронизации. Завершите его локально; следующий уровень уже будет сохраняться на сервер.';$('win').querySelector('p').textContent='Прогресс этого уровня не синхронизирован';$('win').style.display='block';$('next').textContent='Следующий уровень';$('next').onclick=nextLevel;return}
   S.serverCompleting=true;busy=true;hud();
   try{
    const result=await serverCall('aqua-game',{initData:tg.initData,level:S.level,moves:S.serverMoves||[],extraTubes:S.serverExtraTubes||[]});
@@ -661,7 +664,7 @@ async function check(){
    S.serverProgress=result.progress;S.serverCompleted=true;
    showLevelWin(Number(result.reward)||0,false);
    if(result.chestDrop){$('msg').textContent='Получен сундук: '+(result.chestDrop.chest_type==='normal'?'обычный':result.chestDrop.chest_type==='mythic'?'мифический':'легендарный');await syncEconomy();}
-   $('next').textContent='Следующий уровень';$('next').onclick=nextLevel;
+   $('next').disabled=false;$('next').textContent='Следующий уровень';$('next').onclick=nextLevel;
   }catch(error){
    serverError=String(error&&error.message||error);
    $('msg').textContent='Не удалось сохранить победу: '+serverError;
