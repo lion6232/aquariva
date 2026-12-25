@@ -595,7 +595,7 @@ async function animatePour(i,j){
  await tween(160,p=>{pose(1-p,end*(1-p));draw(i,src(rest),d*th)});
  svg.style.transform=svg.style.transformOrigin='';
  b.el.style.transition='';
- S.hide=S.B.map((b,k)=>done(b)?0:Math.max(0,Math.min(S.hide[k]||0,b.length-1)));save();
+ S.hide=S.B.map((b,k)=>done(b)?0:Math.max(0,Math.min((S.hide&&S.hide[k])||0,b.length-1)));save();
  draw(i,view(i,S.B[i]));draw(j,view(j,S.B[j]));
  a.el.classList.remove('isPouring');
  a.el.classList.toggle('isDone',done(S.B[i]));b.el.classList.toggle('isDone',done(S.B[j]));
