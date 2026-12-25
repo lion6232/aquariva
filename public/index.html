@@ -308,10 +308,22 @@ if(tg){tg.ready();tg.expand()}
 const COL=[0xe8102e,0x1266ff,0xffe000,0x0fae32,0x8a22e0,0xff7a00,0x00e5ff,0xff5fc8,0xe9eef5,0x7a3b10,0x8e0a50,0x5b6b78];
 const KEY='aquariva-v1';
 const BOT='AquaRivaBot'; // username бота без @
-const REF_API=''; // адрес функции aquariva-bot в Supabase; пусто = DEMO
+const SUPABASE_URL='https://vcicttxvwujeefwsyruu.supabase.co';
+const SUPABASE_KEY='sb_publishable_aCBRKuRsX20ZeYkBYvsuhg_WFjMiS7r';
+const REF_API=''; // реферальный счётчик подключается отдельным запросом
+let serverReady=false,serverRequired=!!(tg&&tg.initData),serverError='';
+async function serverCall(name,body){
+ const response=await fetch(SUPABASE_URL+'/functions/v1/'+name,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_KEY},body:JSON.stringify(body)});
+ let data={};try{data=await response.json()}catch(e){}
+ if(!response.ok||data.error)throw new Error(data.error||('HTTP '+response.status));
+ return data;
+}
 const REF_BONUS=50; // должно совпадать с текстом для игрока
-let S={level:1,coins:100,B:null,hist:[],extra:false,hints:0,flasks:0,M:{},turn:0,tiny:0,small:-1,chests:0,queue:[],next:4,gotFirst:false,box:null,slots:2,open:null,themes:['lagoon'],skins:['ice'],skin:'ice',avatars:[],avatar:'',intro:false,theme:'lagoon',vibro:true,wins:0,moves:0,best:{}};
-try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+let S={level:1,coins:100,B:null,hist:[],serverMoves:[],serverExtraTubes:[],serverTrackingVersion:1,serverTrackable:true,serverCompleted:false,serverBalanceBase:100,extra:false,hints:0,flasks:0,M:{},turn:0,tiny:0,chests:0,queue:[],next:4,gotFirst:false,box:null,slots:2,open:null,themes:['lagoon'],skins:['ice'],skin:'ice',avatars:[],avatar:'',intro:false,theme:'lagoon',vibro:true,wins:0,moves:0,best:{}};
+let storedState=null;
+try{storedState=JSON.parse(localStorage.getItem(KEY))||null;if(storedState)Object.assign(S,storedState)}catch(e){}
+S.serverTrackable=!!(storedState&&storedState.serverTrackingVersion===1&&Array.isArray(storedState.serverMoves)&&Array.isArray(storedState.serverExtraTubes));
+S.serverTrackingVersion=1;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---- Логика (не зависит от графики) ---- */
@@ -544,7 +556,7 @@ async function animatePour(i,j){
  busy=true;hud();
  const a=V3[i],b=V3[j],A=S.B[i].slice(),Bb=S.B[j].slice(),color=top1(A);
  S.hist.push(S.B.map(x=>x.slice()));
- const n=pour(S.B,i,j);S.moves++;S.turn=(S.turn||0)+1;save();
+ const n=pour(S.B,i,j);if(!Array.isArray(S.serverMoves))S.serverMoves=[];S.serverMoves.push({from:i,to:j});S.moves++;S.turn=(S.turn||0)+1;save();
  a.el.classList.add('isPouring');b.el.style.transition='none';
  const svg=a.el.querySelector('.aqBottleVisual>svg'),tsvg=b.el.querySelector('.aqBottleVisual>svg');
  const ar=svg.getBoundingClientRect(),br=tsvg.getBoundingClientRect(),fr=field.getBoundingClientRect();
@@ -618,24 +630,49 @@ function hud(){
  action('mix','🌀',tr('Микс 40').replace(/\s*40$/,''),'🪙 40',off||S.coins<40);
  action('restart','⟲',tr('Заново'),'',busy);
 }
-function check(){
- if(!solved(S.B))return;
- const prize=[25,40,60][tier(S.level)];
- S.coins+=prize;S.wins++;$('win').querySelector('p').textContent='+'+prize+' монет'; if(S.wins>=S.next&&total()<limit()){ // сверх лимита сундук выпадет, когда освободится место
+function showLevelWin(prize,addCoins){
+ if(addCoins)S.coins+=prize;
+ S.wins++;$('win').querySelector('p').textContent='+'+prize+' монет';
+ if(S.wins>=S.next&&total()<limit()){
   const first=!S.gotFirst,r=Math.random(),t=!S.gotFirst?0:r<.7?0:r<.95?1:2;
   S.queue.push(t);fill();S.gotFirst=true;S.next=S.wins+6+Math.floor(Math.random()*7);
   $('dropName').textContent=CHESTS[t][0]+' сундук';$('dropArt').style.setProperty('--c',CHESTS[t][2]);
   $('dropCoins').textContent='Монеты: от '+CHESTS[t][3][0]+' до '+CHESTS[t][3][1];
-  const[v,pc,a,b]=CHESTS[t][4];
-  const sure=t===0&&first;
+  const[v,pc,a,b]=CHESTS[t][4],sure=t===0&&first;
   $('dropStars').textContent=sure?'Telegram Stars: 1 (скоро)':'Telegram Stars: шанс '+STAR_CHANCE+'% (скоро)';
   $('dropAmount').textContent=sure?'':a?'Если выпадут: '+v+' ('+pc+'%), от '+a+' до '+b+' ('+(100-pc)+'%)':'Если выпадет: 1';
   $('drop').style.display='flex';
  }
- const m=S.hist.length;if(!S.best[S.level]||m<S.best[S.level])S.best[S.level]=m;save();hud();save();$('win').style.display='block';
+ const m=S.hist.length;if(!S.best[S.level]||m<S.best[S.level])S.best[S.level]=m;
+ save();hud();$('win').style.display='block';
+}
+async function check(){
+ if(!solved(S.B)||S.serverCompleted||S.serverCompleting)return;
+ const prize=[25,40,60][tier(S.level)];
+ if(serverRequired){
+  if(!serverReady){$('msg').textContent='Нет связи с сервером. Победа пока не сохранена.';$('win').querySelector('p').textContent='Ожидается подключение';$('win').style.display='block';$('next').textContent='Повторить';$('next').onclick=()=>check();return}
+  if(!S.serverTrackable){$('msg').textContent='Этот уровень начат до включения синхронизации. Завершите его локально; следующий уровень уже будет сохраняться на сервер.';$('win').querySelector('p').textContent='Прогресс этого уровня не синхронизирован';$('win').style.display='block';$('next').textContent='Следующий уровень';$('next').onclick=nextLevel;return}
+  S.serverCompleting=true;busy=true;hud();
+  try{
+   const result=await serverCall('aqua-game',{initData:tg.initData,level:S.level,moves:S.serverMoves||[],extraTubes:S.serverExtraTubes||[]});
+   const serverBalance=Number(result.progress.aqua_coins)||0;
+   const localDelta=Number(S.coins||0)-Number(S.serverBalanceBase??S.coins??0);
+   S.serverBalanceBase=serverBalance;S.coins=Math.max(0,serverBalance+localDelta);
+   S.serverProgress=result.progress;S.serverCompleted=true;
+   showLevelWin(Number(result.reward)||0,false);
+   $('next').textContent='Следующий уровень';$('next').onclick=nextLevel;
+  }catch(error){
+   serverError=String(error&&error.message||error);
+   $('msg').textContent='Не удалось сохранить победу: '+serverError;
+   $('win').querySelector('p').textContent='Сохранение не выполнено';
+   $('win').style.display='block';$('next').textContent='Повторить';$('next').onclick=()=>check();
+  }finally{busy=false;S.serverCompleting=false;hud();save()}
+  return;
+ }
+ showLevelWin(prize,true);
 }
 function load(level){
- level=Math.min(level,MAX);S.level=level;S.small=-1;S.B=generate(level);S.hist=[];S.turn=0;S.extra=false;S.hide=null;save();
+ level=Math.min(level,MAX);S.level=level;S.small=-1;S.B=generate(level);S.hist=[];S.serverMoves=[];S.serverExtraTubes=[];S.serverTrackable=true;S.serverCompleted=false;S.turn=0;S.extra=false;S.hide=null;save();
  $('win').style.display='none';$('msg').textContent='';build();
 }
 $('dropOk').onclick=()=>$('drop').style.display='none';
@@ -649,14 +686,14 @@ $('restart').onclick=()=>{
  if(solved(S.B))return nextLevel();
  const tiny=S.small>=0;S.small=-1;
  const base=generate(S.level);if(S.extra)base.push([]);if(tiny){S.small=base.length;base.push([])}
- S.B=base;S.hist=[];S.turn=0;S.hide=null;save();$('msg').textContent='';build();
+ S.B=base;S.hist=[];S.serverMoves=[];S.serverExtraTubes=[];S.serverTrackable=true;S.serverCompleted=false;S.turn=0;S.hide=null;save();$('msg').textContent='';build();
 };
 $('undo').onclick=()=>{
- S.B=S.hist.pop();S.turn=Math.max(0,(S.turn||0)-1);while(S.B.length<V3.length)S.B.push([]);
+ S.B=S.hist.pop();if(Array.isArray(S.serverMoves)&&S.serverMoves.length)S.serverMoves.pop();S.turn=Math.max(0,(S.turn||0)-1);while(S.B.length<V3.length)S.B.push([]);
  save();build();
 };
-$('small').onclick=()=>{S.tiny?S.tiny--:S.coins-=25;S.small=S.B.length;S.B.push([]);save();build()};
-$('add').onclick=()=>{S.flasks?S.flasks--:S.coins-=50;S.extra=true;S.B.push([]);save();build()};
+$('small').onclick=()=>{S.tiny?S.tiny--:S.coins-=25;S.small=S.B.length;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:2});S.B.push([]);save();build()};
+$('add').onclick=()=>{S.flasks?S.flasks--:S.coins-=50;S.extra=true;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:4});S.B.push([]);save();build()};
 $('hint').onclick=()=>{
  const path=solve(S.B.map(b=>b.slice()));
  if(!path){$('msg').textContent='Решение не найдено. Отмените ход или добавьте колбу.';return}
@@ -1069,15 +1106,31 @@ $('mix').onclick=()=>{
   const u=old.filter(b=>!keep(b)).flat();
   for(let i=u.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[u[i],u[j]]=[u[j],u[i]]}
   const B=old.map(b=>keep(b)?b.slice():u.splice(0,b.length));
-  if(!solved(B)&&solve(B)){S.B=B;S.coins-=40;S.hist=[];S.hide=null;save();build();return}
+  if(!solved(B)&&solve(B)){S.B=B;S.coins-=40;S.hist=[];S.serverTrackable=false;S.serverMoves=[];S.hide=null;save();build();return}
  }
  $('msg').textContent='Перемешать не получилось, монеты не списаны';
 };
 addEventListener('resize',()=>fit());
 
-if(S.B){build();if(solved(S.B))$('win').style.display='block'}else load(S.level);
-cleanAvatar();theme();show('home');if(!S.intro)intro(0);applyLanguage(S.lang);
-refSync();
+async function startAquaRiva(){
+ if(serverRequired){
+  try{
+   const auth=await serverCall('telegram-auth',{initData:tg.initData,legacy:{level:S.level,coins:S.coins}});
+   serverReady=true;serverError='';
+   const progress=auth.progress||{};
+   const serverLevel=Math.max(1,Number(progress.current_level)||1);
+   if(serverLevel!==Number(S.level)){S.level=serverLevel;S.B=null;S.serverMoves=[];S.serverExtraTubes=[];S.serverTrackable=true;S.serverCompleted=false}
+   else if(S.B&&!S.serverTrackable){/* keep the in-progress legacy board; next level will be tracked */}
+   S.coins=Math.max(0,Number(progress.aqua_coins)||0);S.serverBalanceBase=S.coins;
+   S.serverProgress=progress;S.serverPlayer=auth.player||null;
+  }catch(error){serverReady=false;serverError=String(error&&error.message||error)}
+ }
+ if(S.B){build();if(solved(S.B))$('win').style.display='block'}else load(S.level);
+ cleanAvatar();theme();show('home');if(!S.intro)intro(0);applyLanguage(S.lang);
+ if(serverRequired&&!serverReady){$('msg').textContent='Сервер AquaRiva недоступен: '+serverError}
+ refSync();
+}
+startAquaRiva();
 </script>
 </body>
 </html>
