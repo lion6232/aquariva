@@ -188,21 +188,22 @@ button:focus-visible{outline:2px solid #fff2a8;outline-offset:2px}
 #tabs button[data-t=me]:before{content:"";background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dffaff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8' r='4'/%3E%3Cpath d='M4 21a8 8 0 0 1 16 0'/%3E%3C/svg%3E")}
 body{padding-bottom:0}
 
-/* Remove the previous home-screen bottle and reward artwork. */
+
+/* Install the latest AquaRiva artwork assets. */
 #hero:after {
-  content: none !important;
-  display: none !important;
-  background: none !important;
+  content: "";
+  display: block;
+  background-image: url("/assets/aquariva-ui/bottles.webp");
+  background-position: center bottom;
+  background-repeat: no-repeat;
+  background-size: contain;
 }
-#dailyReward {
-  background-image: none !important;
-}
-html[lang="ru"] #dailyReward {
-  background: linear-gradient(180deg, #1568a8, #062b5e) !important;
-  color: #fff !important;
-  font-size: 17px !important;
-  min-height: 62px !important;
-  aspect-ratio: auto !important;
+#dailyReward,
+html[lang=ru] #dailyReward {
+  background-image: url("/assets/aquariva-ui/daily-reward.webp");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
 }
 </style>
 </head>
