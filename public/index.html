@@ -198,18 +198,9 @@ body{padding-bottom:0}
   background-repeat: no-repeat;
   background-size: contain;
 }
-#dailyReward,
-html[lang=ru] #dailyReward {
-  background-image: url("/assets/aquariva-ui/daily-reward-clean.png");
-  background-position: center;
-  background-repeat: no-repeat;
-  background-size: contain;
-}
 
-/* Daily reward: chest remains part of the clean banner artwork */
-#dailyReward{appearance:none;-webkit-appearance:none;border:0;background-color:transparent;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center;padding:0 42px 0 74px;position:relative;isolation:isolate}
-.daily-reward-label{position:relative;z-index:1;display:block;flex:1 1 auto;min-width:0;max-width:100%;padding-right:0;box-sizing:border-box;color:#fff8df;font-family:system-ui,-apple-system,"Trebuchet MS",sans-serif;font-size:clamp(13px,3.6vw,18px);font-weight:900;line-height:1.2;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-text-stroke:.7px #092b50;text-shadow:0 2px 2px #00152e,0 0 5px rgba(0,15,40,.9),0 1px 8px rgba(0,20,50,.8);pointer-events:none}
-.daily-reward-arrow{position:absolute;z-index:2;right:13px;top:50%;transform:translateY(-50%);color:#fff8df;font-size:23px;font-weight:900;line-height:1;text-shadow:0 2px 4px #00152e;pointer-events:none}
+/* Daily reward banner removed from the home screen. */
+#dailyReward{display:none!important}
 
 </style>
 </head>
@@ -217,7 +208,7 @@ html[lang=ru] #dailyReward {
 <div id="drop"><div class="box"><h2>Поздравляем, вы выиграли сундук!</h2><div class="chest" id="dropArt"></div><b id="dropName"></b>
 <p>В сундуке:</p><p id="dropCoins"></p><p id="dropStars"></p><p id="dropAmount"></p><button id="dropOk">Забрать на склад</button></div></div>
 <div id="intro"></div><header><b>AquaRiva</b><span id="ava"></span><span id="lvl"></span><span id="coins"></span></header>
-<section class="page on" id="p-home"><div id="hero"></div><button id="play" aria-label="Играть">Играть</button><button id="dailyReward" aria-label="Ежедневная награда"><span class="daily-reward-label" data-i18n="daily_reward">Ежедневная награда</span><span class="daily-reward-arrow" aria-hidden="true">&gt;</span></button></section>
+<section class="page on" id="p-home"><div id="hero"></div><button id="play" aria-label="Играть">Играть</button></section>
 <section class="page" id="p-shop"></section>
 <section class="page" id="p-themes"></section>
 <section class="page" id="p-skins"></section>
@@ -652,7 +643,6 @@ function intro(step){
 /* ---- Языки: ru — исходный, # — число ---- */
 const DICT={};`Ежедневная награда|Щоденна нагорода|Daily reward
 Награда уже получена. Приходите завтра|Нагороду вже отримано. Приходьте завтра|Already claimed. Come back tomorrow
-Ежедневная награда: +# монет|Щоденна нагорода: +# монет|Daily reward: +# coins
 Фоны колб|Фони колб|Flask styles
 Аватары|Аватари|Avatars
 Лёд|Лід|Ice
@@ -798,7 +788,6 @@ function localize(){
  }
 }
 new MutationObserver(localize).observe(document.body,{childList:true,subtree:true,characterData:true});
-const I18N={daily_reward:{ru:'Ежедневная награда',uk:'Щоденна нагорода',en:'Daily Reward'}};
 function applyLanguage(lang){
  const code=String(lang||'').slice(0,2).toLowerCase();
  const chosen=['ru','uk','en'].includes(code)?code:'en';
@@ -808,8 +797,6 @@ function applyLanguage(lang){
   const entry=I18N[node.dataset.i18n];
   if(entry)node.textContent=entry[chosen]||entry.en;
  });
- const rewardButton=document.getElementById('dailyReward');
- if(rewardButton)rewardButton.setAttribute('aria-label',I18N.daily_reward[chosen]||I18N.daily_reward.en);
  save();
  localize();
 }
@@ -841,11 +828,8 @@ function show(name,arg){
 document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 $('play').onclick=()=>show('game');
 const today=()=>new Date().toDateString();
-const dailyState=()=>{const b=$('dailyReward'),claimed=S.daily===today();b.setAttribute('aria-label',claimed?tr('Награда уже получена. Приходите завтра'):tr('Ежедневная награда'));b.title=b.getAttribute('aria-label')};
-$('dailyReward').onclick=()=>{
- if(S.daily===today())return
- const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);S.dailyStreak=S.daily===yesterday.toDateString()?(Number(S.dailyStreak)||0)+1:1;S.daily=today();S.coins+=25;save();hud();dailyState();
-};
+const dailyState=()=>{};
+
 dailyState();
 $('mix').onclick=()=>{
  const old=S.B,keep=b=>!b.length||done(b);
