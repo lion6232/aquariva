@@ -31,8 +31,11 @@ button:disabled{opacity:.4}
 #intro{position:fixed;inset:0;z-index:8;display:none;flex-direction:column;justify-content:center;gap:12px;padding:24px;background:#06222ff5;text-align:center;overflow:auto}
 #intro button{flex:0 0 52px}#intro .avas{display:flex;flex-wrap:wrap;gap:8px}#intro .avas button{flex:1 0 28%;font-size:32px}
 #msg{text-align:center;min-height:20px;color:#9fdbe4}
-#win{position:absolute;inset:30% 8% auto;padding:24px;border-radius:24px;background:#0b3b4bee;text-align:center;display:none}
-#win button{width:100%;margin-top:16px;background:#2ed3c6;color:#04202a;font-weight:700}
+#win{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(0,7,20,.78);backdrop-filter:blur(5px);text-align:center}
+#win .win-card{width:min(100%,360px);padding:26px 22px;border:1px solid rgba(143,233,255,.5);border-radius:24px;background:linear-gradient(160deg,#10536a,#082b46);box-shadow:0 18px 60px #0009}
+#win h2{margin:0 0 10px;font-size:25px;color:#eaffff}
+#win p{margin:0;color:#ffe58a;font-size:18px;font-weight:800}
+#win button{width:100%;min-height:52px;margin-top:18px;background:#2ed3c6;color:#04202a;font-weight:800}
 /* AquaRiva supplied-art home screen */
 html,body{background:#031c35}
 body{background:#031c35 url('/assets/AquaRiva_Premium_Underwater_Assets_v1/backgrounds/aquariva_underwater_world.webp') center/cover no-repeat;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
@@ -298,7 +301,7 @@ html[lang=ru] #play{box-shadow:none;text-shadow:none}
 <section class="page" id="p-settings"></section>
 <section class="page" id="p-top"></section>
 <section class="page" id="p-me"></section>
-<section class="page" id="p-game"><div id="stage"><div id="win"><h2>Уровень пройден</h2><p>+25 монет</p><button id="next">Следующий уровень</button></div></div>
+<section class="page" id="p-game"><div id="stage"><div id="win"><div class="win-card"><h2>Уровень пройден</h2><p>+25 монет</p><button id="next">Следующий уровень</button></div></div></div>
 <p id="msg"></p>
 <div id="actions"><button id="undo">Отменить</button><button id="hint">Подсказка 20</button><button id="add">Колба 50</button><button id="small">Баночка 25</button><button id="mix">Микс 40</button><button id="restart">Заново</button></div></section>
 <nav id="tabs"><button data-t="home" class="on">Главная</button><button data-t="shop">Магазин</button><button data-t="top">Рейтинг</button><button data-t="me">Кабинет</button></nav>
@@ -628,7 +631,7 @@ function hud(){
  action('add','🧪',tr('Колба 50').replace(/\s*50$/,''),S.flasks?'×'+S.flasks:'🪙 50',off||S.extra||(!S.flasks&&S.coins<50));
  action('small','⚗️',tr('Баночка 25').replace(/\s*25$/,''),S.tiny?'×'+S.tiny:'🪙 25',off||S.small>=0||(!S.tiny&&S.coins<25));
  action('mix','🌀',tr('Микс 40').replace(/\s*40$/,''),'🪙 40',off||S.coins<40);
- action('restart',solved(S.B)?'➜':'⟲',solved(S.B)?tr('Следующий уровень'):tr('Заново'),'',busy);
+ action('restart','⟲',tr('Заново'),'',busy);
 }
 function showLevelWin(prize,addCoins){
  if(addCoins)S.coins+=prize;
@@ -648,6 +651,8 @@ function showLevelWin(prize,addCoins){
 }
 async function check(){
  if(!solved(S.B)||S.serverCompleted||S.serverCompleting)return;
+ // Show the victory modal immediately; server confirmation updates its contents below.
+ $('win').style.display='flex';
  const prize=[25,40,60][tier(S.level)];
  $('win').style.display='block';
  $('win').querySelector('p').textContent=serverRequired?'Сохраняем победу на сервере…':'+'+prize+' монет';
@@ -687,10 +692,12 @@ function nextLevel(){
 }
 $('next').onclick=nextLevel;
 $('restart').onclick=()=>{
- if(solved(S.B))return nextLevel();
- const tiny=S.small>=0;S.small=-1;
- const base=generate(S.level);S.serverExtraTubes=[];if(S.extra){S.serverExtraTubes.push({index:base.length,capacity:4});base.push([])}if(tiny){S.small=base.length;S.serverExtraTubes.push({index:base.length,capacity:2});base.push([])}
- S.B=base;S.hist=[];S.serverMoves=[];S.serverTrackable=true;S.serverCompleted=false;S.turn=0;S.hide=null;save();$('msg').textContent='';build();
+ const hadTiny=S.small>=0||S.tiny>0;S.small=-1;
+ const base=generate(S.level);S.serverExtraTubes=[];
+ if(S.extra){S.serverExtraTubes.push({index:base.length,capacity:4});base.push([])}
+ if(hadTiny){S.small=base.length;S.serverExtraTubes.push({index:base.length,capacity:2});base.push([])}
+ S.B=base;S.hist=[];S.serverMoves=[];S.serverTrackable=true;S.serverCompleted=false;S.serverCompleting=false;S.turn=0;S.hide=null;
+ $('win').style.display='none';$('msg').textContent='';save();build();
 };
 $('undo').onclick=()=>{
  S.B=S.hist.pop();if(Array.isArray(S.serverMoves)&&S.serverMoves.length)S.serverMoves.pop();S.turn=Math.max(0,(S.turn||0)-1);while(S.B.length<V3.length)S.B.push([]);
