@@ -669,7 +669,7 @@ async function check(){
    serverError=String(error&&error.message||error);
    $('msg').textContent='Не удалось сохранить победу: '+serverError;
    $('win').querySelector('p').textContent='Сохранение не выполнено';
-   $('win').style.display='block';$('next').textContent='Повторить';$('next').onclick=()=>check();
+   $('win').style.display='block';$('next').disabled=false;$('next').textContent='Повторить';$('next').onclick=()=>check();
   }finally{busy=false;S.serverCompleting=false;hud();save()}
   return;
  }
