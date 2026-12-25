@@ -41,7 +41,7 @@ body>header,body>.page,body>#tabs{position:relative;z-index:1}
 header{gap:6px;min-height:72px;padding:6px 0}
 header b{flex:0 1 160px;min-width:0;height:54px;margin-right:auto;font-size:0;background:url('/assets/aquariva-ui/aquariva-logo-transparent.webp') left center/contain no-repeat;-webkit-mask-image:radial-gradient(ellipse farthest-side,#000 85%,transparent 115%);mask-image:radial-gradient(ellipse farthest-side,#000 85%,transparent 115%)}
 #ava{flex:0 0 36px;height:36px;border:2px solid #8eeaff;border-radius:50%;background:#06345e;display:grid;place-items:center;font-size:20px;overflow:hidden}
-#ava:empty{display:none}
+#ava:empty{display:none}#ava img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 #lvl,#coins{white-space:nowrap;font-size:12px;font-weight:800;padding:8px 10px;border:1px solid #70dfff;border-radius:18px;background:#0a3f70}
 .card{background:#052a4ccc;border:1px solid #8cecff44}
 .card button{background:#12609a}
@@ -705,9 +705,8 @@ $('hint').onclick=async()=>{
 /* ---- Вкладки ---- */
 const THEMES={lagoon:['Лагуна','#17606b','#082a3a'],sunset:['Закат','#8a3f68','#2b1744'],forest:['Лес','#2f6b3f','#0c2b22']};
 const SKINS={ice:['Лёд',0xbff4ff],gold:['Золото',0xffd36b],rose:['Роза',0xff9ccb],emerald:['Изумруд',0x6dffb0]};
-const AVATARS=['🐠','🐙','🦊','🐱','🐼','🦄'],FREE=4; // первые 4 бесплатны при старте
-function cleanAvatar(){if(S.avatar&&!AVATARS.includes(S.avatar)){S.avatar='';S.avatars=[];S.intro=false;save()}}
-function theme(){const t=THEMES[S.theme]||THEMES.lagoon;const skin=(SKINS[S.skin]||SKINS.ice)[1];document.body.style.setProperty('--aq-glass','#'+skin.toString(16).padStart(6,'0'));$('ava').textContent=S.avatar;document.body.style.setProperty('--tint',S.theme==='lagoon'||!THEMES[S.theme]?'linear-gradient(#001a3a29,#000d2599)':`linear-gradient(${t[1]}99,${t[2]}cc)`)}
+function renderTelegramAvatar(){const box=$('ava');if(!box)return;box.replaceChildren();const user=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;const photo=user&&typeof user.photo_url==='string'?user.photo_url:'';if(photo){const img=document.createElement('img');img.alt='Фото профиля Telegram';img.referrerPolicy='no-referrer';img.src=photo;img.onerror=()=>{box.textContent=((user.first_name||user.username||'A').trim().charAt(0)||'A').toUpperCase()};box.append(img)}else if(user){const name=[user.first_name,user.last_name].filter(Boolean).join(' ').trim();box.textContent=(name||user.username||'A').charAt(0).toUpperCase()}else box.textContent=''}
+function theme(){const t=THEMES[S.theme]||THEMES.lagoon;const skin=(SKINS[S.skin]||SKINS.ice)[1];document.body.style.setProperty('--aq-glass','#'+skin.toString(16).padStart(6,'0'));renderTelegramAvatar();document.body.style.setProperty('--tint',S.theme==='lagoon'||!THEMES[S.theme]?'linear-gradient(#001a3a29,#000d2599)':`linear-gradient(${t[1]}99,${t[2]}cc)`)}
 function el(tag,text,parent,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
 function row(page,text,label,fn,off){
  const c=el('div','',page,'card');el('span',text,c);
@@ -715,7 +714,7 @@ function row(page,text,label,fn,off){
 }
 async function buy(price,apply,back='shop'){if(serverRequired){try{await serverSpend(price,'cosmetic_purchase');apply();save();hud();show(back)}catch(e){alert(e.message)}return}if(S.coins<price)return;S.coins-=price;apply();save();hud();show(back)}
 function item(p,list,key,id,label,page){ // выбрать или купить за 150 монет
- const cosmeticSuffix=/^[a-z0-9_]+$/i.test(String(id))?String(id):Array.from(String(id)).map(ch=>ch.codePointAt(0).toString(16)).join('_');const cosmeticId=list.slice(0,-1)+'_'+cosmeticSuffix;const own=(list==='avatars'&&AVATARS.indexOf(id)<FREE)||(serverRequired?(S.serverCosmetics||[]).includes('cosmetic_'+cosmeticId):S[list].includes(id)),use=()=>{S[key]=id;theme()};
+ const cosmeticSuffix=/^[a-z0-9_]+$/i.test(String(id))?String(id):Array.from(String(id)).map(ch=>ch.codePointAt(0).toString(16)).join('_');const cosmeticId=list.slice(0,-1)+'_'+cosmeticSuffix;const own=(serverRequired?(S.serverCosmetics||[]).includes('cosmetic_'+cosmeticId):S[list].includes(id)),use=()=>{S[key]=id;theme()};
  row(p,label,S[key]===id?'Выбран':own?'Выбрать':'Купить за 150 монет',
   async()=>{if(own){use();save();show(page);return}try{if(serverRequired)await serverCosmetic(cosmeticId);else await buy(150,()=>S[list].push(id),page);if(!S[list].includes(id))S[list].push(id);use();save();show(page)}catch(e){alert(e.message)}},S[key]===id||(!own&&S.coins<150));
 }
@@ -798,8 +797,7 @@ const pages={
   el('h2','Оформление',p);
   row(p,'Фоны игры','Открыть',()=>show('themes'));
   row(p,'Фоны колб','Открыть',()=>show('skins'));
-  row(p,'Аватары','Открыть',()=>show('avatars'));
-  el('h2','Бонусы',p);
+    el('h2','Бонусы',p);
   row(p,'Задания и ежедневные награды','Открыть',()=>show('tasks'));
   row(p,'Награды за рекламу','Открыть',()=>show('ads'));
  },
@@ -807,11 +805,6 @@ const pages={
   el('h2','Фоны колб',p);
   row(p,'Вернуться в магазин','Назад',()=>show('shop'));
   for(const[k,t]of Object.entries(SKINS))item(p,'skins','skin',k,t[0],'skins');
- },
- avatars(p){
-  el('h2','Аватары',p);
-  row(p,'Вернуться в магазин','Назад',()=>show('shop'));
-  AVATARS.forEach(a=>item(p,'avatars','avatar',a,a,'avatars'));
  },
  themes(p){
   el('h2','Фоны',p);
@@ -960,10 +953,8 @@ const TUTOR=['Нажмите на колбу, а затем на ту, куда 
 function intro(step){
  const o=$('intro');o.textContent='';o.style.display='flex';
  const btn=(t,fn,box=o)=>{el('button',t,box).onclick=fn};
- if(step===0){el('h2','Выберите язык',o);LANGS.forEach(([k,n])=>btn(n,()=>{applyLanguage(k);intro(1)}))}
- else if(step===1){el('h2','Выберите аватар',o);const g=el('div','',o,'avas');
-  AVATARS.slice(0,FREE).forEach(a=>btn(a,()=>{S.avatar=a;if(!S.avatars.includes(a))S.avatars.push(a);save();theme();intro(2)},g))}
- else{const n=step-2,last=n===TUTOR.length-1;el('h2','Обучение',o);el('p',TUTOR[n],o);
+ if(step===0){el('h2','Выберите язык',o);LANGS.forEach(([k,n])=>btn(n,()=>{applyLanguage(k);intro(2)}))}
+ else{const n=step===0?0:step-2,last=n===TUTOR.length-1;el('h2','Обучение',o);el('p',TUTOR[n],o);
   btn(last?'Начать игру':'Дальше',()=>{
    if(!last)return intro(step+1);
    o.style.display='none';S.intro=true;save();show('game');
@@ -974,14 +965,12 @@ function intro(step){
 const DICT={};`Ежедневная награда|Щоденна нагорода|Daily reward
 Награда уже получена. Приходите завтра|Нагороду вже отримано. Приходьте завтра|Already claimed. Come back tomorrow
 Фоны колб|Фони колб|Flask styles
-Аватары|Аватари|Avatars
-Лёд|Лід|Ice
+Аватары|Лёд|Лід|Ice
 Золото|Золото|Gold
 Роза|Троянда|Rose
 Изумруд|Смарагд|Emerald
 Купить за # монет|Купити за # монет|Buy for # coins
 Выберите язык|Оберіть мову|Choose a language
-Выберите аватар|Оберіть аватар|Choose an avatar
 Обучение|Навчання|Tutorial
 Дальше|Далі|Next
 Начать игру|Почати гру|Start playing
@@ -1196,7 +1185,7 @@ async function startAquaRiva(){
   }catch(error){serverReady=false;serverError=String(error&&error.message||error)}
  }
  if(S.B){build();if(solved(S.B))check()}else load(S.level);
- cleanAvatar();theme();show('home');if(!S.intro)intro(0);applyLanguage(S.lang);
+ S.avatar='';S.avatars=[];theme();show('home');if(!S.intro)intro(0);applyLanguage(S.lang);
  if(serverRequired&&!serverReady){$('msg').textContent='Сервер AquaRiva недоступен: '+serverError}
  refSync();
 }
