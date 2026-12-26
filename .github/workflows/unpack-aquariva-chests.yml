@@ -1,0 +1,39 @@
+name: Unpack AquaRiva chest assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'AquaRiva_Chest_Assets.zip'
+      - '.github/workflows/unpack-aquariva-chests.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+      - name: Extract and validate chest assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/chests
+          unzip -o AquaRiva_Chest_Assets.zip -d .
+          test -s assets/chests/wooden_chest.webp
+          test -s assets/chests/mythic_chest.webp
+          test -s assets/chests/legendary_chest.webp
+          file assets/chests/*.webp
+      - name: Commit extracted assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/chests/
+          if git diff --cached --quiet; then
+            echo "Chest assets already extracted; no changes."
+          else
+            git commit -m "Extract AquaRiva chest assets"
+            git push
+          fi
