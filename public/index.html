@@ -486,9 +486,18 @@ body>header{transform:translateY(5px)}
   #hero:after{height:25.3svh;max-height:25.3svh}
 }
 
+
+#chestReward{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(0,7,20,.82);backdrop-filter:blur(7px)}
+.chest-reward-card{width:min(100%,360px);padding:26px 22px;border:1px solid rgba(143,233,255,.58);border-radius:26px;background:radial-gradient(ellipse at 50% 0%,#176b83,#082b49 72%);box-shadow:0 20px 65px #000b;text-align:center}
+.chest-reward-glow{font-size:54px;line-height:1.2;filter:drop-shadow(0 5px 12px #26d8e8aa)}
+#chestRewardTitle{margin:8px 0 18px;color:#f4ffff;font-size:24px}
+#chestRewardItems{display:grid;gap:10px;margin:0 0 18px}
+.chest-reward-item{padding:13px 15px;border:1px solid #78e8ff66;border-radius:16px;background:#ffffff12;color:#fff;font-size:19px;font-weight:800}
+#chestRewardClose{width:100%;min-height:52px;background:linear-gradient(#35e0cc,#079b91);color:#04202a;font-weight:900}
 </style>
 </head>
 <body>
+<div id="chestReward" role="dialog" aria-modal="true" aria-labelledby="chestRewardTitle"><div class="chest-reward-card"><div class="chest-reward-glow">🎁</div><h2 id="chestRewardTitle">Награда из сундука!</h2><div id="chestRewardItems"></div><button id="chestRewardClose" type="button">Отлично</button></div></div>
 <div id="drop"><div class="box"><h2>Поздравляем, вы выиграли сундук!</h2><img class="drop-chest-image" id="dropArt" alt="Выпавший сундук"><b id="dropName"></b>
 <p>В сундуке:</p><p id="dropCoins"></p><p id="dropStars"></p><p id="dropAmount"></p><button id="dropOk">Забрать на склад</button></div></div>
 <div id="intro"></div><header><span id="ava"></span><span id="lvl"></span><span id="coins"></span></header>
@@ -1082,7 +1091,7 @@ const pages={
       const ready=Date.parse(ch.ready_at)<=Date.now();
       if(ready){
        info.textContent='Забрать';
-       c.onclick=async()=>{try{const r=await economyCall({action:'claim_chest',chestId:ch.id});S.coins=Number(r.progress?.aqua_coins)||S.coins;S.serverBalanceBase=S.coins;await syncEconomy();save();hud();show('store',r.claim?.reward_stars?('+'+r.claim.reward_stars+' Stars'):(r.claim?.reward_coins||0))}catch(e){alert(e.message)}};
+       c.onclick=async()=>{try{const r=await economyCall({action:'claim_chest',chestId:ch.id});const reward=r.claim||{};S.coins=Number(r.progress?.aqua_coins??S.coins);S.stars=Number(r.progress?.stars??S.stars)||0;S.serverBalanceBase=S.coins;await syncEconomy();save();hud();show('store');showChestReward(reward)}catch(e){alert(e.message)}};
       }else{
        info.className='chest-countdown';info.dataset.readyAt=ch.ready_at;info.textContent='До открытия: '+chestCountdown(ch.ready_at);
        c.disabled=true;
@@ -1116,7 +1125,7 @@ const pages={
      c.onclick=()=>{S.open={i:k,end:Date.now()+hours*36e5};save();show('store')};
     }else if(Date.now()>=S.open.end){
      info.textContent='Забрать';
-     c.onclick=()=>{const[a,b]=CHESTS[t][3],n=a+Math.floor(Math.random()*(b-a+1));S.coins+=n;S.box[k]=null;S.open=null;save();hud();show('store',n)};
+     c.onclick=()=>{const[a,b]=CHESTS[t][3],n=a+Math.floor(Math.random()*(b-a+1));S.coins+=n;S.box[k]=null;S.open=null;save();hud();show('store');showChestReward({reward_coins:n,reward_stars:0})};
     }else{info.id='timer';info.textContent=left();c.disabled=true}
    }
   }
@@ -1388,6 +1397,17 @@ function applyLanguage(lang){
  save();
  localize();
 }
+function showChestReward(reward){
+ const wrap=$('chestReward'),items=$('chestRewardItems');if(!wrap||!items)return;
+ items.textContent='';let shown=0;
+ const coins=Number(reward?.reward_coins??reward?.coins??0),stars=Number(reward?.reward_stars??reward?.stars??0);
+ if(Number.isFinite(coins)&&coins>0){const e=el('div','',items,'chest-reward-item');e.textContent='🪙  +'+coins+' Aqua Coins';shown++}
+ if(Number.isFinite(stars)&&stars>0){const e=el('div','',items,'chest-reward-item');e.textContent='⭐  +'+stars+' Stars';shown++}
+ if(!shown){const e=el('div','',items,'chest-reward-item');e.textContent='Награда зачислена на ваш баланс';}
+ wrap.style.display='flex';
+}
+$('chestRewardClose').onclick=()=>{$('chestReward').style.display='none'};
+$('chestReward').addEventListener('click',e=>{if(e.target===$('chestReward'))$('chestReward').style.display='none'});
 const CHESTS=[['Деревянный',1,'#a8692f',[10,40],[1,100]],['Мифический',6,'#8b45d6',[35,90],[1,95,3,5]],['Легендарный',12,'#e8a417',[70,150],[1,95,10,5]]];
 const chestImage=type=>'/assets/chests/'+({wood:'wooden_chest.webp',normal:'wooden_chest.webp',mythic:'mythic_chest.webp',legendary:'legendary_chest.webp'}[type]||'wooden_chest.webp');
 function showChestDrop(drop){const type=drop.chest_type==='normal'?'wood':drop.chest_type;const index=type==='mythic'?1:type==='legendary'?2:0;const data=CHESTS[index];$('dropArt').src=chestImage(type);$('dropArt').alt=data[0]+' сундук';$('dropName').textContent=data[0]+' сундук';$('dropCoins').textContent='Монеты: от '+data[3][0]+' до '+data[3][1];$('dropStars').textContent='Награда Stars определяется при открытии сундука';$('dropAmount').textContent='Сундук добавлен на ваш склад ('+(drop.occupied??'')+'/'+(drop.capacity??'')+')';$('dropOk').textContent='Понятно';$('drop').style.display='flex';}
