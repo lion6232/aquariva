@@ -1,0 +1,38 @@
+name: Unpack AquaRiva Telegram tab backgrounds
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'telegram_app_backgrounds_9x16_webp_v2.zip'
+      - '.github/workflows/unpack-tab-backgrounds.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract archive and inspect assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public/assets/tab-backgrounds
+          unzip -o telegram_app_backgrounds_9x16_webp_v2.zip -d /tmp/aquariva-tab-bg
+          find /tmp/aquariva-tab-bg -type f -printf '%P (%s bytes)\n' | sort
+          find /tmp/aquariva-tab-bg -type f \( -iname '*.webp' -o -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' \) -exec cp -v {} public/assets/tab-backgrounds/ \;
+          test "$(find public/assets/tab-backgrounds -type f | wc -l)" -gt 0
+          file public/assets/tab-backgrounds/*
+      - name: Commit extracted tab backgrounds
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/assets/tab-backgrounds/
+          if git diff --cached --quiet; then
+            echo "No new background files."
+          else
+            git commit -m "Extract custom AquaRiva tab backgrounds"
+            git push
+          fi
