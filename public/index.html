@@ -571,6 +571,15 @@ body:has(#p-top.on,#p-stats.on){background-image:linear-gradient(180deg,rgba(1,2
 body:has(#p-shop.on,#p-store.on,#p-themes.on,#p-skins.on,#p-avatars.on,#p-ads.on,#p-invite.on){background-image:linear-gradient(180deg,rgba(1,20,42,.12),rgba(1,15,35,.52)),url('/assets/tab-backgrounds/bg_shop.webp')!important}
 .page:not(#p-home):not(#p-game){margin-top:8px;padding:8px 2px 18px;-webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 20px),transparent)}
 .card{background:rgba(4,30,60,.45);border:0;box-shadow:inset 0 1px 0 rgba(170,235,255,.18)}
+/* Pending chest decision UI */
+.pending-chest-card{align-items:center;justify-content:flex-start;flex-wrap:wrap;border:1px solid #ffd66b88;background:linear-gradient(135deg,#123f68ee,#082743ee)}
+.pending-chest-card .drop-chest-image{width:104px;height:94px;flex:0 0 104px}
+.pending-chest-card>div{flex:1 1 170px;display:flex;flex-direction:column;gap:7px}
+.pending-chest-card>div span{font-size:12px;line-height:1.4;color:#d9f7ff}
+.pending-chest-actions{display:grid;grid-template-columns:1fr;gap:8px;margin:8px 0 12px}
+.pending-chest-actions button{min-height:48px;font-weight:800}
+.pending-chest-actions button:first-child{background:linear-gradient(#ffe18a,#e6a92c);border-color:#fff0b5;color:#382000}
+.pending-chest-actions button:last-child{background:#6b2941;border-color:#ff9ab1;color:#fff}
 </style>
 </head>
 <body>
@@ -1052,10 +1061,14 @@ async function syncShop(){
 async function syncEconomy(){
  if(!serverRequired||!serverReady)return;
  const d=await economyCall({action:'status'});
- S.serverChests=d.chests||[];S.serverCosmetics=d.cosmetics||[];
+ S.serverChests=Array.isArray(d.chests)?d.chests:[];
+ S.serverCosmetics=Array.isArray(d.cosmetics)?d.cosmetics:[];
+ S.pendingChest=d.pendingChest||null;
  if(d.progress){S.coins=Number(d.progress.aqua_coins)||0;S.serverBalanceBase=S.coins}
  S.serverInventory=d.inventory||S.serverInventory;
- const slotNums=(S.serverCosmetics||[]).map(k=>k.match(/^cosmetic_chest_slot_([0-9]+)$/)).filter(Boolean).map(m=>Number(m[1]));S.slots=Math.max(2,...slotNums);S.stars=Number(d.progress?.stars_balance)||0;
+ const slotNums=S.serverCosmetics.map(k=>String(k).match(/^cosmetic_chest_slot_([0-9]+)$/)).filter(Boolean).map(m=>Number(m[1]));
+ S.slots=Math.min(9,Math.max(2,...slotNums));
+ S.stars=Number(d.progress?.stars_balance)||0;
  save();hud();return d;
 }
 async function serverConsumable(sku,back='shop'){
@@ -1067,7 +1080,9 @@ async function serverConsumable(sku,back='shop'){
 async function serverCosmetic(key,cost=150){
  const d=await economyCall({action:'purchase_cosmetic',itemKey:'cosmetic_'+key,cost,requestId:requestId()});
  S.coins=Number(d.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;
- S.serverCosmetics=[...(S.serverCosmetics||[]),'cosmetic_'+key];save();hud();
+ const owned='cosmetic_'+key;
+ if(!d.purchase?.duplicate&&!(S.serverCosmetics||[]).includes(owned))S.serverCosmetics=[...(S.serverCosmetics||[]),owned];
+ save();hud();return d;
 }
 async function serverSpend(amount,reason){
  const d=await economyCall({action:'spend',amount,reason,requestId:requestId()});
@@ -1142,7 +1157,36 @@ const pages={
   if(got)row(p,'Получена награда: '+got);
   if(serverRequired&&serverReady){
    const chests=S.serverChests||[];
-   row(p,'Сундуков на складе: '+chests.length+' из '+limit());
+   const pending=S.pendingChest||null;
+   const capacity=Math.min(9,Math.max(2,Number(S.slots)||2));
+   row(p,'Сундуков на складе: '+chests.length+' из '+capacity);
+   if(pending){
+    const box=el('div','',p,'card pending-chest-card');
+    const art=el('img','',box,'drop-chest-image');art.src=chestImage(pending.chest_type);art.alt='Ожидающий сундук';
+    const info=el('div','',box);
+    el('b','Склад заполнен',info);
+    el('span','Свободных ячеек нет. Выберите: купить следующую ячейку и сохранить сундук или отказаться от сундука.',info);
+    el('span','Ячейки: '+Number(pending.occupied||chests.length)+' из '+capacity,info);
+    const actions=el('div','',p,'pending-chest-actions');
+    const buy=el('button','Купить ячейку · '+Number(pending.slotPrice||100)+' монет',actions);
+    buy.disabled=!pending.canBuy;
+    buy.onclick=async()=>{
+     buy.disabled=true;discard.disabled=true;
+     try{
+      const result=await economyCall({action:'resolve_chest',chestId:pending.id,decision:'buy_slot',requestId:requestId()});
+      if(result.progress?.aqua_coins!==undefined){S.coins=Number(result.progress.aqua_coins)||0;S.serverBalanceBase=S.coins}
+      await syncEconomy();show('store');
+     }catch(e){alert(e.message);buy.disabled=false;discard.disabled=false}
+    };
+    const discard=el('button','Отказаться от сундука',actions);
+    discard.onclick=async()=>{
+     discard.disabled=true;buy.disabled=true;
+     try{
+      await economyCall({action:'resolve_chest',chestId:pending.id,decision:'discard',requestId:requestId()});
+      await syncEconomy();show('store');
+     }catch(e){alert(e.message);discard.disabled=false;buy.disabled=false}
+    };
+   }
    const g=el('div','',p);g.id='grid';
    const colors={wood:'#a8692f',normal:'#a8692f',mythic:'#8b45d6',legendary:'#e8a417'};
    const names={wood:'Деревянный',normal:'Деревянный',mythic:'Мифический',legendary:'Легендарный'};
