@@ -50,11 +50,11 @@ html,body{background:#031c35}
 body{background:#031c35 url('/assets/AquaRiva_Premium_Underwater_Assets_v1/backgrounds/aquariva_underwater_world.webp') center/cover no-repeat;padding:env(safe-area-inset-top) 10px env(safe-area-inset-bottom)}
 body:before{content:"";position:fixed;inset:0;background:var(--tint,linear-gradient(#001a3a29,#000d2599));pointer-events:none}
 body>header,body>.page,body>#tabs{position:relative;z-index:1}
-header{gap:6px;min-height:72px;padding:6px 0}
+header{gap:7.2px;min-height:86px;padding:12px 0 6px;transform:translateY(4px)}
 header b{flex:0 1 160px;min-width:0;height:54px;margin-right:auto;font-size:0;background:url('/assets/aquariva-ui/aquariva-logo-transparent.webp') left center/contain no-repeat;-webkit-mask-image:radial-gradient(ellipse farthest-side,#000 85%,transparent 115%);mask-image:radial-gradient(ellipse farthest-side,#000 85%,transparent 115%)}
-#ava{flex:0 0 36px;height:36px;border:2px solid #8eeaff;border-radius:50%;background:#06345e;display:grid;place-items:center;font-size:20px;overflow:hidden}
+#ava{flex:0 0 43px;width:43px;height:43px;box-sizing:border-box;border:2.4px solid #8eeaff;border-radius:50%;background:#06345e;display:grid;place-items:center;font-size:24px;overflow:hidden}
 #ava:empty{display:none}#ava img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-#lvl,#coins{white-space:nowrap;font-size:12px;font-weight:800;padding:8px 10px;border:1px solid #70dfff;border-radius:18px;background:#0a3f70}
+#lvl,#coins{white-space:nowrap;font-size:14.4px;font-weight:800;padding:9.6px 12px;border:1.2px solid #70dfff;border-radius:22px;background:#0a3f70}
 .card{background:#052a4ccc;border:1px solid #8cecff44}
 .card button{background:#12609a}
 h2{text-shadow:0 2px 6px #001a33}
@@ -509,7 +509,7 @@ body>header{transform:translateY(5px)}
 <div id="chestReward" role="dialog" aria-modal="true" aria-labelledby="chestRewardTitle"><div class="chest-reward-card"><div class="chest-reward-label">AQUARIVA • НАГРАДА</div><img id="chestRewardArt" class="chest-reward-art" src="/assets/chests/wooden_chest.webp" alt="Открытый сундук"><h2 id="chestRewardTitle">Сундук открыт!</h2><p class="chest-reward-subtitle">Награда зачислена на твой баланс</p><div id="chestRewardItems"><div class="chest-reward-item"></div><div class="chest-reward-item"></div></div><button id="chestRewardClose" type="button">Забрать награду</button></div></div>
 <div id="drop"><div class="box"><h2>Поздравляем, вы выиграли сундук!</h2><img class="drop-chest-image" id="dropArt" alt="Выпавший сундук"><b id="dropName"></b>
 <p>В сундуке:</p><p id="dropCoins"></p><p id="dropStars"></p><p id="dropAmount"></p><button id="dropOk">Забрать на склад</button></div></div>
-<div id="intro"></div><header><span id="ava"></span><span id="lvl"></span><span id="coins"></span></header>
+<div id="intro"></div><header><span id="lvl"></span><span id="ava"></span><span id="coins"></span></header>
 <section class="page on" id="p-home"><b id="homeLogo" aria-label="AquaRiva">AquaRiva</b><div id="hero"></div><button id="play" aria-label="Играть">Играть</button></section>
 <section class="page" id="p-shop"></section>
 <section class="page" id="p-themes"></section>
