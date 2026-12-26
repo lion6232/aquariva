@@ -504,7 +504,7 @@ body>header{transform:translateY(5px)}
 .chest-reward-item b{color:#fff;font-size:23px;font-weight:900;font-variant-numeric:tabular-nums}
 #chestRewardClose{position:relative;width:100%;min-height:54px;border:1px solid #a4fff0aa;border-radius:16px;background:linear-gradient(180deg,#49e5d2,#12b9ae);color:#032b3b;font-size:15px;font-weight:900;box-shadow:0 5px 0 #087e85,0 10px 22px #0005}
 
-/* HUD layout: level stays first, avatar sits directly before Aqua Coins; +20% sizing. */
+/* HUD layout: avatar on the left; level and Aqua Coins grouped on the right. */
 body>header{
   min-height:clamp(50px,7.2svh,62px)!important;
   height:clamp(50px,7.2svh,62px)!important;
@@ -512,8 +512,20 @@ body>header{
   margin:0!important;
   gap:7.2px!important;
   align-items:center!important;
-  justify-content:flex-end!important;
+  justify-content:space-between!important;
   transform:translateY(9px)!important;
+}
+body>header #ava{
+  order:0!important;
+  margin-right:auto!important;
+}
+body>header #lvl{
+  order:1!important;
+  margin-left:auto!important;
+}
+body>header #coins{
+  order:2!important;
+  margin-left:0!important;
 }
 body>header #ava{
   flex:0 0 41px!important;
