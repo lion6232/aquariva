@@ -496,8 +496,10 @@ body>header{transform:translateY(5px)}
 .chest-reward-subtitle{position:relative;margin:0 0 18px;color:#b4dce9;font-size:13px}
 #chestRewardItems{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}
 .chest-reward-item{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 8px 13px;border:1px solid #8bdcf755;border-radius:18px;background:linear-gradient(160deg,#ffffff1b,#ffffff08);box-shadow:inset 0 1px 0 #ffffff1c}
-.chest-reward-icon{font-size:25px;line-height:1.1;color:#ffdf7a;text-shadow:0 2px 12px #ffd45a66}
-.chest-reward-item.stars .chest-reward-icon{color:#9fe9ff}
+.chest-reward-icon{display:grid;place-items:center;width:58px;height:58px;line-height:1;filter:drop-shadow(0 3px 9px #28bfff55)}
+.currency-icon{display:inline-block;width:1.35em;height:1.35em;vertical-align:-.28em;flex:0 0 auto;filter:drop-shadow(0 2px 5px #28bfff66)}.currency-icon svg{display:block;width:100%;height:100%;overflow:visible}.currency-icon.stars{filter:drop-shadow(0 2px 6px #ffbd3c88)}
+.chest-reward-icon svg{display:block;width:100%;height:100%;overflow:visible}
+.chest-reward-item.stars .chest-reward-icon{filter:drop-shadow(0 3px 10px #ffbd3c88)}
 .chest-reward-name{color:#b8dce9;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
 .chest-reward-item b{color:#fff;font-size:23px;font-weight:900;font-variant-numeric:tabular-nums}
 #chestRewardClose{position:relative;width:100%;min-height:54px;border:1px solid #a4fff0aa;border-radius:16px;background:linear-gradient(180deg,#49e5d2,#12b9ae);color:#032b3b;font-size:15px;font-weight:900;box-shadow:0 5px 0 #087e85,0 10px 22px #0005}
@@ -855,14 +857,14 @@ field.addEventListener('click',e=>{
 });
 /* ---- Интерфейс ---- */
 function hud(){
- $('lvl').textContent='Уровень '+S.level;$('lvl').prepend(['','🔥 ','💀 '][tier(S.level)]);$('coins').textContent='🪙 '+S.coins;
+ $('lvl').textContent='Уровень '+S.level;$('lvl').prepend(['','🔥 ','💀 '][tier(S.level)]);$('coins').innerHTML=currencyIcon('coin')+' '+Number(S.coins||0).toLocaleString('ru-RU');
  const off=busy||solved(S.B);
  const action=(id,icon,label,price,disabled)=>{const b=$(id);if(!b)return;b.innerHTML='<span class="aqActionIcon">'+icon+'</span><span class="aqActionLabel">'+label+'</span>'+(price?'<span class="aqActionPrice">'+price+'</span>':'');b.disabled=!!disabled};
  action('undo','↶',tr('Отменить'),'',off||!S.hist.length);
- action('hint','💡',tr('Подсказка 20').replace(/\s*20$/,''),S.hints?'×'+S.hints:'🪙 20',off||(!S.hints&&S.coins<20));
- action('add','🧪',tr('Колба 50').replace(/\s*50$/,''),S.flasks?'×'+S.flasks:'🪙 50',off||S.extra||(!S.flasks&&S.coins<50));
- action('small','⚗️',tr('Баночка 25').replace(/\s*25$/,''),S.tiny?'×'+S.tiny:'🪙 25',off||S.small>=0||(!S.tiny&&S.coins<25));
- action('mix','🌀',tr('Микс 40').replace(/\s*40$/,''),'🪙 40',off||S.coins<40);
+ action('hint','💡',tr('Подсказка 20').replace(/\s*20$/,''),S.hints?'×'+S.hints:currencyIcon('coin')+' 20',off||(!S.hints&&S.coins<20));
+ action('add','🧪',tr('Колба 50').replace(/\s*50$/,''),S.flasks?'×'+S.flasks:currencyIcon('coin')+' 50',off||S.extra||(!S.flasks&&S.coins<50));
+ action('small','⚗️',tr('Баночка 25').replace(/\s*25$/,''),S.tiny?'×'+S.tiny:currencyIcon('coin')+' 25',off||S.small>=0||(!S.tiny&&S.coins<25));
+ action('mix','🌀',tr('Микс 40').replace(/\s*40$/,''),currencyIcon('coin')+' 40',off||S.coins<40);
  action('restart','⟲',tr('Заново'),'',busy);
 }
 function showLevelWin(prize,addCoins){
@@ -874,7 +876,7 @@ function showLevelWin(prize,addCoins){
   $('dropName').textContent=CHESTS[t][0]+' сундук';$('dropArt').src=chestImage(t===0?'wood':t===1?'mythic':'legendary');$('dropOk').textContent='Забрать на склад';
   $('dropCoins').textContent='Монеты: от '+CHESTS[t][3][0]+' до '+CHESTS[t][3][1];
   const[v,pc,a,b]=CHESTS[t][4],sure=t===0&&first;
-  $('dropStars').textContent=sure?'Telegram Stars: 1 (скоро)':'Telegram Stars: шанс '+STAR_CHANCE+'% (скоро)';
+  $('dropStars').innerHTML=currencyIcon('stars')+' Telegram Stars: '+(sure?'1':'шанс '+STAR_CHANCE+'%')+' (скоро)';
   $('dropAmount').textContent=sure?'':a?'Если выпадут: '+v+' ('+pc+'%), от '+a+' до '+b+' ('+(100-pc)+'%)':'Если выпадет: 1';
   $('drop').style.display='flex';
  }
@@ -1107,7 +1109,7 @@ const pages={
     }
    }
    row(p,'Нажмите на сундук, чтобы начать открытие. Открывается по одному.');
-   row(p,'⭐ Внутренний баланс Stars: '+(Number(S.stars)||0));
+   const starsRow=el('div','',p,'card');el('span','Внутренний баланс',starsRow);el('b','',starsRow).innerHTML=currencyIcon('stars')+' '+Number(S.stars||0).toLocaleString('ru-RU');
    return;
   }
   fill();row(p,'Сундуков на складе: '+total()+' из '+limit());
@@ -1137,7 +1139,7 @@ const pages={
    }
   }
   row(p,'Нажмите на сундук, чтобы начать открытие. Открывается по одному.');
-  row(p,'⭐ Внутренний баланс Stars: '+(Number(S.stars)||0));
+  const starsRow=el('div','',p,'card');el('span','Внутренний баланс',starsRow);el('b','',starsRow).innerHTML=currencyIcon('stars')+' '+Number(S.stars||0).toLocaleString('ru-RU');
  },
  invite(p){
   el('h2','Пригласить друга',p);
@@ -1340,7 +1342,7 @@ AquaRiva|AquaRiva|AquaRiva
 Из сундука выпало монет: #|Зі скрині випало монет: #|Coins from the chest: #
 🎁 Сундук: от # до # монет|🎁 Скриня: від # до # монет|🎁 Chest: # to # coins
 Пустой слот|Порожній слот|Empty slot
-⭐ Stars: #. Появятся после подключения сервера.|⭐ Stars: #. З’являться після підключення сервера.|⭐ Stars: #. Available once the server is connected.
+Telegram Stars: #. Появятся после подключения сервера.|Telegram Stars: #. З’являться після підключення сервера.|Telegram Stars: #. Available once the server is connected.
 Пригласить друга|Запросити друга|Invite a friend
 Поделиться игрой с другом|Поділитися грою з другом|Share the game with a friend
 Отправить|Надіслати|Send
@@ -1404,6 +1406,9 @@ function applyLanguage(lang){
  save();
  localize();
 }
+const AQUA_COIN_ICON="<svg viewBox=\"0 0 128 128\" role=\"img\"><defs><linearGradient id=\"acGold\" x1=\"18%\" y1=\"0%\" x2=\"85%\" y2=\"100%\"><stop stop-color=\"#fff58a\"/><stop offset=\".28\" stop-color=\"#ffd83e\"/><stop offset=\".62\" stop-color=\"#ff9d16\"/><stop offset=\"1\" stop-color=\"#b84a08\"/></linearGradient><linearGradient id=\"acBlue\" x1=\"25%\" y1=\"0%\" x2=\"80%\" y2=\"100%\"><stop stop-color=\"#a8ffff\"/><stop offset=\".35\" stop-color=\"#20dfff\"/><stop offset=\".72\" stop-color=\"#0785ee\"/><stop offset=\"1\" stop-color=\"#064bba\"/></linearGradient></defs><ellipse cx=\"64\" cy=\"67\" rx=\"53\" ry=\"54\" fill=\"#041d46\" opacity=\".65\"/><circle cx=\"62\" cy=\"60\" r=\"49\" fill=\"url(#acGold)\" stroke=\"#a94c08\" stroke-width=\"5\"/><circle cx=\"62\" cy=\"59\" r=\"39\" fill=\"#d8790c\" stroke=\"#fff08a\" stroke-width=\"4\"/><circle cx=\"62\" cy=\"59\" r=\"32\" fill=\"#064c9b\" stroke=\"#ffcf36\" stroke-width=\"4\"/><path d=\"M62 28C54 42 38 57 38 72a24 24 0 0 0 48 0C86 57 70 42 62 28Z\" fill=\"url(#acBlue)\" stroke=\"#8cfaff\" stroke-width=\"3\"/><path d=\"M52 53c3-8 9-14 13-18\" fill=\"none\" stroke=\"#fff\" stroke-width=\"6\" stroke-linecap=\"round\" opacity=\".9\"/><path d=\"M44 75c2 9 10 15 19 16\" fill=\"none\" stroke=\"#aaffff\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\".8\"/><path d=\"M25 35a43 43 0 0 1 25-20\" fill=\"none\" stroke=\"#fff9c7\" stroke-width=\"4\" stroke-linecap=\"round\" opacity=\".9\"/></svg>";
+const TELEGRAM_STARS_ICON="<svg viewBox=\"0 0 128 128\" role=\"img\"><defs><linearGradient id=\"tgStar\" x1=\"25%\" y1=\"0%\" x2=\"75%\" y2=\"100%\"><stop stop-color=\"#fffbd0\"/><stop offset=\".3\" stop-color=\"#ffe36a\"/><stop offset=\".68\" stop-color=\"#ffb51e\"/><stop offset=\"1\" stop-color=\"#e87908\"/></linearGradient><linearGradient id=\"tgEdge\" x1=\"0%\" y1=\"0%\" x2=\"100%\" y2=\"100%\"><stop stop-color=\"#fff4a6\"/><stop offset=\"1\" stop-color=\"#a94b08\"/></linearGradient></defs><path d=\"M64 8 79 43l38 4-29 25 9 38-33-20-33 20 9-38L11 47l38-4Z\" fill=\"#8e4308\" opacity=\".65\" transform=\"translate(0 5)\"/><path d=\"M64 7 79 42l38 4-29 25 9 38-33-20-33 20 9-38L11 46l38-4Z\" fill=\"url(#tgStar)\" stroke=\"url(#tgEdge)\" stroke-width=\"5\" stroke-linejoin=\"round\"/><path d=\"m64 18 11 29 31 3-24 20 7 30-25-15-25 15 7-30-24-20 31-3Z\" fill=\"none\" stroke=\"#fff6ad\" stroke-width=\"3\" stroke-linejoin=\"round\" opacity=\".8\"/><path d=\"m49 39 9-20\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" opacity=\".8\"/><path d=\"m97 25 3-8m-4 4 8 3\" stroke=\"#fff4b4\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>";
+const currencyIcon=(kind)=>'<span class="currency-icon '+kind+'">'+(kind==='stars'?TELEGRAM_STARS_ICON:AQUA_COIN_ICON)+'</span>';
 function showChestReward(reward,chestType='wood'){
  const wrap=$('chestReward'),items=$('chestRewardItems'),art=$('chestRewardArt');if(!wrap||!items)return;
  const data=reward?.claim||reward?.reward||reward||{};
@@ -1415,9 +1420,9 @@ function showChestReward(reward,chestType='wood'){
  if(art)art.src=chestImage(type);
  items.textContent='';
  const coin=el('div','',items,'chest-reward-item coin');
- coin.innerHTML='<span class="chest-reward-icon">◈</span><span class="chest-reward-name">Aqua Coins</span><b>+'+safeCoins.toLocaleString('ru-RU')+'</b>';
+ coin.innerHTML='<span class="chest-reward-icon">'+AQUA_COIN_ICON+'</span><span class="chest-reward-name">Aqua Coins</span><b>+'+safeCoins.toLocaleString('ru-RU')+'</b>';
  const star=el('div','',items,'chest-reward-item stars');
- star.innerHTML='<span class="chest-reward-icon">★</span><span class="chest-reward-name">Telegram Stars</span><b>+'+safeStars.toLocaleString('ru-RU')+'</b>';
+ star.innerHTML='<span class="chest-reward-icon">'+TELEGRAM_STARS_ICON+'</span><span class="chest-reward-name">Telegram Stars</span><b>+'+safeStars.toLocaleString('ru-RU')+'</b>';
  wrap.style.display='flex';
 }
 $('chestRewardClose').onclick=()=>{$('chestReward').style.display='none'};
