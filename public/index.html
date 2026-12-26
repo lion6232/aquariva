@@ -487,17 +487,24 @@ body>header{transform:translateY(5px)}
 }
 
 
-#chestReward{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(0,7,20,.82);backdrop-filter:blur(7px)}
-.chest-reward-card{width:min(100%,360px);padding:26px 22px;border:1px solid rgba(143,233,255,.58);border-radius:26px;background:radial-gradient(ellipse at 50% 0%,#176b83,#082b49 72%);box-shadow:0 20px 65px #000b;text-align:center}
-.chest-reward-glow{font-size:54px;line-height:1.2;filter:drop-shadow(0 5px 12px #26d8e8aa)}
-#chestRewardTitle{margin:8px 0 18px;color:#f4ffff;font-size:24px}
-#chestRewardItems{display:grid;gap:10px;margin:0 0 18px}
-.chest-reward-item{padding:13px 15px;border:1px solid #78e8ff66;border-radius:16px;background:#ffffff12;color:#fff;font-size:19px;font-weight:800}
-#chestRewardClose{width:100%;min-height:52px;background:linear-gradient(#35e0cc,#079b91);color:#04202a;font-weight:900}
+#chestReward{position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,8,27,.84);backdrop-filter:blur(9px);text-align:center}
+.chest-reward-card{position:relative;width:min(100%,370px);padding:24px 22px 22px;overflow:hidden;border:1px solid rgba(125,225,255,.62);border-radius:28px;background:linear-gradient(155deg,rgba(15,83,111,.98),rgba(4,31,63,.99) 72%);box-shadow:0 22px 70px #000c,inset 0 1px 0 #e6fbff33}
+.chest-reward-card:before{content:"";position:absolute;inset:0 0 auto;height:150px;background:radial-gradient(ellipse at 50% 0%,#5de9ff33,transparent 72%);pointer-events:none}
+.chest-reward-label{position:relative;color:#9ceeff;font-size:10px;font-weight:900;letter-spacing:2.5px}
+.chest-reward-art{position:relative;display:block;width:174px;height:132px;object-fit:contain;margin:8px auto 2px;filter:drop-shadow(0 12px 17px #0009)}
+#chestRewardTitle{position:relative;margin:4px 0 5px;color:#f2fcff;font:800 27px/1.15 system-ui,sans-serif;text-shadow:0 2px 14px #55dfff44}
+.chest-reward-subtitle{position:relative;margin:0 0 18px;color:#b4dce9;font-size:13px}
+#chestRewardItems{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 18px}
+.chest-reward-item{min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 8px 13px;border:1px solid #8bdcf755;border-radius:18px;background:linear-gradient(160deg,#ffffff1b,#ffffff08);box-shadow:inset 0 1px 0 #ffffff1c}
+.chest-reward-icon{font-size:25px;line-height:1.1;color:#ffdf7a;text-shadow:0 2px 12px #ffd45a66}
+.chest-reward-item.stars .chest-reward-icon{color:#9fe9ff}
+.chest-reward-name{color:#b8dce9;font-size:10px;font-weight:800;letter-spacing:.5px;text-transform:uppercase}
+.chest-reward-item b{color:#fff;font-size:23px;font-weight:900;font-variant-numeric:tabular-nums}
+#chestRewardClose{position:relative;width:100%;min-height:54px;border:1px solid #a4fff0aa;border-radius:16px;background:linear-gradient(180deg,#49e5d2,#12b9ae);color:#032b3b;font-size:15px;font-weight:900;box-shadow:0 5px 0 #087e85,0 10px 22px #0005}
 </style>
 </head>
 <body>
-<div id="chestReward" role="dialog" aria-modal="true" aria-labelledby="chestRewardTitle"><div class="chest-reward-card"><div class="chest-reward-glow">🎁</div><h2 id="chestRewardTitle">Награда из сундука!</h2><div id="chestRewardItems"></div><button id="chestRewardClose" type="button">Отлично</button></div></div>
+<div id="chestReward" role="dialog" aria-modal="true" aria-labelledby="chestRewardTitle"><div class="chest-reward-card"><div class="chest-reward-label">AQUARIVA • НАГРАДА</div><img id="chestRewardArt" class="chest-reward-art" src="/assets/chests/wooden_chest.webp" alt="Открытый сундук"><h2 id="chestRewardTitle">Сундук открыт!</h2><p class="chest-reward-subtitle">Награда зачислена на твой баланс</p><div id="chestRewardItems"><div class="chest-reward-item"></div><div class="chest-reward-item"></div></div><button id="chestRewardClose" type="button">Забрать награду</button></div></div>
 <div id="drop"><div class="box"><h2>Поздравляем, вы выиграли сундук!</h2><img class="drop-chest-image" id="dropArt" alt="Выпавший сундук"><b id="dropName"></b>
 <p>В сундуке:</p><p id="dropCoins"></p><p id="dropStars"></p><p id="dropAmount"></p><button id="dropOk">Забрать на склад</button></div></div>
 <div id="intro"></div><header><span id="ava"></span><span id="lvl"></span><span id="coins"></span></header>
@@ -1091,7 +1098,7 @@ const pages={
       const ready=Date.parse(ch.ready_at)<=Date.now();
       if(ready){
        info.textContent='Забрать';
-       c.onclick=async()=>{try{const r=await economyCall({action:'claim_chest',chestId:ch.id});const reward=r.claim||{};S.coins=Number(r.progress?.aqua_coins??S.coins);S.stars=Number(r.progress?.stars??S.stars)||0;S.serverBalanceBase=S.coins;await syncEconomy();save();hud();show('store');showChestReward(reward)}catch(e){alert(e.message)}};
+       c.onclick=async()=>{try{const r=await economyCall({action:'claim_chest',chestId:ch.id});const reward=r.claim||r.reward||r;const coins=Number(reward.reward_coins??reward.coins??r.progress?.aqua_coins??r.aqua_coins??S.coins);const stars=Number(reward.reward_stars??reward.stars??r.progress?.stars_balance??r.progress?.stars??r.stars_balance??S.stars);S.coins=Number.isFinite(coins)?coins:S.coins;S.stars=Number.isFinite(stars)?stars:S.stars;S.serverBalanceBase=S.coins;await syncEconomy();save();hud();show('store');showChestReward(reward,ch.chest_type)}catch(e){alert(e.message)}};
       }else{
        info.className='chest-countdown';info.dataset.readyAt=ch.ready_at;info.textContent='До открытия: '+chestCountdown(ch.ready_at);
        c.disabled=true;
@@ -1397,13 +1404,20 @@ function applyLanguage(lang){
  save();
  localize();
 }
-function showChestReward(reward){
- const wrap=$('chestReward'),items=$('chestRewardItems');if(!wrap||!items)return;
- items.textContent='';let shown=0;
- const coins=Number(reward?.reward_coins??reward?.coins??0),stars=Number(reward?.reward_stars??reward?.stars??0);
- if(Number.isFinite(coins)&&coins>0){const e=el('div','',items,'chest-reward-item');e.textContent='🪙  +'+coins+' Aqua Coins';shown++}
- if(Number.isFinite(stars)&&stars>0){const e=el('div','',items,'chest-reward-item');e.textContent='⭐  +'+stars+' Stars';shown++}
- if(!shown){const e=el('div','',items,'chest-reward-item');e.textContent='Награда зачислена на ваш баланс';}
+function showChestReward(reward,chestType='wood'){
+ const wrap=$('chestReward'),items=$('chestRewardItems'),art=$('chestRewardArt');if(!wrap||!items)return;
+ const data=reward?.claim||reward?.reward||reward||{};
+ const coins=Number(data.reward_coins??data.coins??data.reward?.coins??0);
+ const stars=Number(data.reward_stars??data.stars??data.reward?.stars??0);
+ const safeCoins=Number.isFinite(coins)&&coins>=0?coins:0;
+ const safeStars=Number.isFinite(stars)&&stars>=0?stars:0;
+ const type=chestType==='normal'?'wood':chestType;
+ if(art)art.src=chestImage(type);
+ items.textContent='';
+ const coin=el('div','',items,'chest-reward-item coin');
+ coin.innerHTML='<span class="chest-reward-icon">◈</span><span class="chest-reward-name">Aqua Coins</span><b>+'+safeCoins.toLocaleString('ru-RU')+'</b>';
+ const star=el('div','',items,'chest-reward-item stars');
+ star.innerHTML='<span class="chest-reward-icon">★</span><span class="chest-reward-name">Telegram Stars</span><b>+'+safeStars.toLocaleString('ru-RU')+'</b>';
  wrap.style.display='flex';
 }
 $('chestRewardClose').onclick=()=>{$('chestReward').style.display='none'};
