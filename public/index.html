@@ -996,7 +996,7 @@ function load(level){
  level=Math.min(level,MAX);S.level=level;S.small=-1;S.B=generate(level);S.hist=[];S.serverMoves=[];S.serverExtraTubes=[];S.serverTrackable=true;S.serverCompleted=false;S.turn=0;S.extra=false;S.hide=null;save();
  $('win').style.display='none';$('msg').textContent='';build();
 }
-$('dropOk').onclick=()=>$('drop').style.display='none';
+$('dropOk').onclick=()=>{const pending=activeChestDrop&&(activeChestDrop.status==='pending'||activeChestDrop.pending===true);$('drop').style.display='none';if(pending)show('store')};
 function nextLevel(){
  const go=()=>load(S.level+1);
  $('win').style.display='none';
@@ -1541,7 +1541,21 @@ $('chestRewardClose').onclick=()=>{$('chestReward').style.display='none'};
 $('chestReward').addEventListener('click',e=>{if(e.target===$('chestReward'))$('chestReward').style.display='none'});
 const CHESTS=[['Деревянный',1,'#a8692f',[10,40],[1,100]],['Мифический',6,'#8b45d6',[35,90],[1,95,3,5]],['Легендарный',12,'#e8a417',[70,150],[1,95,10,5]]];
 const chestImage=type=>'/assets/chests/'+({wood:'wooden_chest.webp',normal:'wooden_chest.webp',mythic:'mythic_chest.webp',legendary:'legendary_chest.webp'}[type]||'wooden_chest.webp');
-function showChestDrop(drop){const type=drop.chest_type==='normal'?'wood':drop.chest_type;const index=type==='mythic'?1:type==='legendary'?2:0;const data=CHESTS[index];$('dropArt').src=chestImage(type);$('dropArt').alt=data[0]+' сундук';$('dropName').textContent=data[0]+' сундук';$('dropCoins').textContent='Монеты: от '+data[3][0]+' до '+data[3][1];$('dropStars').textContent='Награда Stars определяется при открытии сундука';$('dropAmount').textContent='Сундук добавлен на ваш склад ('+(drop.occupied??'')+'/'+(drop.capacity??'')+')';$('dropOk').textContent='Понятно';$('drop').style.display='flex';}
+let activeChestDrop=null;
+function showChestDrop(drop){
+ activeChestDrop=drop;
+ const type=drop.chest_type==='normal'?'wood':drop.chest_type;
+ const index=type==='mythic'?1:type==='legendary'?2:0;
+ const data=CHESTS[index];
+ $('dropArt').src=chestImage(type);$('dropArt').alt=data[0]+' сундук';
+ $('dropName').textContent=data[0]+' сундук';
+ $('dropCoins').textContent='Монеты: от '+data[3][0]+' до '+data[3][1];
+ $('dropStars').textContent='Награда Stars определяется при открытии сундука';
+ const pending=drop.status==='pending'||drop.pending===true;
+ $('dropAmount').textContent=pending?'Склад заполнен. Сундук ожидает вашего решения.':drop.burned?'Сундук сгорел: свободных ячеек нет.':'Сундук добавлен на ваш склад ('+(drop.occupied??'')+'/'+(drop.capacity??'')+')';
+ $('dropOk').textContent=pending?'Решить судьбу сундука':'Понятно';
+ $('drop').style.display='flex';
+}
 if(!S.box){ // перенос сундуков из прошлой версии
  S.box=Array(9).fill(null);for(let k=0;k<S.chests;k++)S.box[k]=0;S.slots=Math.max(2,S.chests);save();
 }
