@@ -24,7 +24,16 @@ button:disabled{opacity:.4}
 #grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
 #grid button{min-height:112px;padding:6px 2px;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .chest{width:46px;height:34px;border-radius:12px 12px 4px 4px;border:3px solid #0006;background:linear-gradient(var(--c) 42%,#0007 42% 52%,var(--c) 52%);position:relative}
-.chest:after{content:"";position:absolute;left:15px;top:11px;width:10px;height:11px;border-radius:3px;background:#ffe27a}\n.drop-chest-image{display:block;width:190px;height:150px;object-fit:contain;filter:drop-shadow(0 10px 18px #0008)}\n.chest-thumb{display:block;width:76px;height:68px;object-fit:contain;filter:drop-shadow(0 5px 10px #0006)}
+.chest:after{content:"";position:absolute;left:15px;top:11px;width:10px;height:11px;border-radius:3px;background:#ffe27a}
+.drop-chest-image{display:block;width:190px;height:150px;object-fit:contain;filter:drop-shadow(0 10px 18px #0008)}
+.chest-thumb{display:block;width:100%;height:88px;object-fit:contain;padding:5px;filter:drop-shadow(0 7px 10px #0009)}
+#grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:4px 2px 14px}
+#grid button{min-height:154px;padding:10px 8px 12px;gap:5px;border:1px solid #65dfff55;border-radius:20px;background:radial-gradient(ellipse at 50% 28%,#2b8eb866,#0a426f 70%);box-shadow:inset 0 1px 0 #c7f5ff55,inset 0 -10px 18px #031d3a88,0 5px 0 #032b50,0 8px 14px #0006}
+#grid button .chest-thumb{flex:0 0 88px;max-width:150px}
+#grid button>span{font-size:12px;line-height:1.25;text-align:center}
+#grid button .chest-countdown{color:#a8f4ff;font-weight:800;font-variant-numeric:tabular-nums}
+#grid button:disabled{transform:none;opacity:.82;box-shadow:inset 0 1px 0 #c7f5ff33,0 3px 0 #032b50}
+@media(max-width:360px){#grid{gap:8px}#grid button{min-height:144px;padding:8px 5px}#grid button .chest-thumb{height:78px;flex-basis:78px}}
 #drop{position:fixed;inset:0;z-index:1101;display:none;align-items:center;justify-content:center;background:#000a;padding:24px}
 #drop div.box{width:100%;max-width:340px;background:#0b3b4b;border-radius:24px;padding:24px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
 #drop button{flex:0 0 48px;width:100%;background:#2ed3c6;color:#04202a;font-weight:700}
