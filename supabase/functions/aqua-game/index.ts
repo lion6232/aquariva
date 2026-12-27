@@ -109,9 +109,9 @@ function createLegacyAquaLevel(level: number): { board: Board; mechanics: Mechan
   throw new Error("Unable to generate a solvable legacy AquaRiva level");
 }
 
-function verifyAquaLevel(level: number, rawMoves: unknown, rawExtras: unknown, engineVersion = 1) {
+function verifyAquaLevelWithGenerator(level: number, rawMoves: unknown, rawExtras: unknown, generated: {board:Board;mechanics:Mechanics;capacity:number;colorCount:number}) {
   if (!Number.isInteger(level) || level < 1 || level > 10000 || !Array.isArray(rawMoves) || rawMoves.length < 1 || rawMoves.length > 1000 || !Array.isArray(rawExtras) || rawExtras.length > 3) return null;
-  const generated=Number(engineVersion)>=2?createAquaLevelV2(level):createLegacyAquaLevel(level), board=generated.board, m=generated.mechanics, levelCapacity=generated.capacity, colorLimit=generated.colorCount;
+  const board=generated.board, m=generated.mechanics, levelCapacity=generated.capacity, colorLimit=generated.colorCount;
   const extras=new Map<number,number>();
   for(let i=0;i<rawExtras.length;i++){
     const x=rawExtras[i] as Record<string,unknown>;
@@ -144,6 +144,17 @@ function verifyAquaLevel(level: number, rawMoves: unknown, rawExtras: unknown, e
     pour(board,from,to,m,extras,levelCapacity);turn++;
   }
   return solved(board,levelCapacity) ? { moveCount: rawMoves.filter(raw=>(raw as Record<string,unknown>)?.type!=="mix").length } : null;
+}
+function verifyAquaLevel(level:number,rawMoves:unknown,rawExtras:unknown,engineVersion=1){
+ const preferred=Number(engineVersion)>=2?createAquaLevelV2:createLegacyAquaLevel;
+ const alternate=Number(engineVersion)>=2?createLegacyAquaLevel:createAquaLevelV2;
+ for(const generate of [preferred,alternate]){
+  try{
+   const result=verifyAquaLevelWithGenerator(level,rawMoves,rawExtras,generate(level));
+   if(result)return result;
+  }catch(error){console.warn("AquaRiva completion verifier candidate rejected",String(error));}
+ }
+ return null;
 }
 
 Deno.serve(async req => {
