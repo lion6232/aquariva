@@ -21,7 +21,7 @@ Deno.serve(async req=>{
  if(req.method!=="POST")return response({error:"Method not allowed"},405);
  const url=Deno.env.get("SUPABASE_URL"),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),botToken=Deno.env.get("TELEGRAM_BOT_TOKEN");
  if(!url||!serviceKey||!botToken)return response({error:"Server configuration is incomplete"},500);
- let body:{initData?:string;action?:string;sku?:string;requestId?:string;level?:number;moves?:unknown;extraTube?:boolean;blockId?:string};
+ let body:{initData?:string;action?:string;sku?:string;requestId?:string;level?:number;moves?:unknown;extraTube?:boolean;blockId?:string;rewardKey?:string;sessionId?:string;};
  try{body=await req.json();}catch{return response({error:"Invalid JSON"},400);}
  const verified=await verifyInitData(body.initData??"",botToken);
  if(!verified)return response({error:"Telegram authorization data is invalid or expired"},401);
@@ -40,12 +40,21 @@ Deno.serve(async req=>{
    return response({ok:true,inventory,progress,hintStatus});
  }
  if(body.action==="purchase"){
+   if(["hint_1","hint_5","hint_10","extra_tube_1","small_tube_1"].includes(body.sku??""))return response({error:"Игровые помощники доступны только за Rewarded-рекламу на игровом поле"},409);
    if(typeof body.sku!=="string"||typeof body.requestId!=="string"||!/^[0-9a-f-]{36}$/i.test(body.requestId))return response({error:"Invalid purchase request"},400);
    const {data,error}=await db.rpc("purchase_aquariva_item",{p_player_id:player.id,p_sku:body.sku,p_request_id:body.requestId});
    if(error){if(error.message.includes("Insufficient Aqua Coins"))return response({error:"Insufficient Aqua Coins"},409);return response({error:"Purchase failed"},400);}
    const {data:progress,error:progressError}=await db.from("player_progress").select("current_level,best_level,aqua_coins").eq("player_id",player.id).single();
    if(progressError||!progress)return response({error:"Unable to refresh balance"},500);
    return response({ok:true,purchase:data,inventory:data.inventory,progress});
+ }
+ if(body.action==="activate_extra_tube"||body.action==="use_small_tube"||body.action==="use_hint")return response({error:"Игровые помощники можно использовать только после подтверждённой Rewarded-рекламы"},409);
+ if(body.action==="consume_rewarded_tool"){
+  const rewardKey=body.rewardKey??"",sessionId=body.sessionId??"";
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sessionId)||!["hint","extra_tube","small_tube","mix","undo"].includes(rewardKey))return response({error:"Invalid rewarded tool grant"},400);
+  const {data:grant,error}=await db.rpc("consume_aquariva_rewarded_tool",{p_player_id:player.id,p_session_id:sessionId,p_reward_key:rewardKey});
+  if(error){console.error("Rewarded tool consumption failed:",error.message);return response({error:"Награда не подтверждена или уже использована"},409);}
+  return response({ok:true,rewardKey,inventory:grant.inventory});
  }
  if(body.action==="activate_extra_tube"){
    const {data,error}=await db.rpc("activate_aquariva_extra_tube",{p_player_id:player.id});
@@ -69,18 +78,22 @@ Deno.serve(async req=>{
    return response({ok:true,inventory});
  }
  if(body.action==="start_ad_session"){
-   if(typeof body.requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.requestId))return response({error:"Invalid rewarded ad session"},400);
-   const {data:session,error}=await db.rpc("start_aquariva_rewarded_ad_session",{p_player_id:player.id,p_request_id:body.requestId});
-   if(error){if(error.message.includes("Daily rewarded hint limit reached"))return response({error:"На сегодня доступны только 3 рекламные подсказки"},409);return response({error:"Не удалось начать проверку рекламы"},400);}
-   return response({ok:true,session});
+  if(typeof body.requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.requestId)||!["hint","extra_tube","small_tube","mix","undo"].includes(body.rewardKey??""))return response({error:"Invalid rewarded ad session"},400);
+  const {data:session,error}=await db.rpc("start_aquariva_rewarded_ad_session",{p_player_id:player.id,p_request_id:body.requestId,p_reward_key:body.rewardKey});
+  if(error){console.error("Rewarded session start failed:",error.message);return response({error:"Не удалось начать проверку рекламы"},409);}
+  return response({ok:true,session});
  }
  if(body.action==="ad_session_status"){
    if(typeof body.sessionId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.sessionId))return response({error:"Invalid rewarded ad session"},400);
    const {data:session,error}=await db.rpc("get_aquariva_rewarded_ad_session",{p_player_id:player.id,p_session_id:body.sessionId});
    if(error)return response({error:"Не удалось проверить награду"},404);
-   const {data:hintStatus}=await db.rpc("get_aquariva_hint_status",{p_player_id:player.id});
-   return response({ok:true,session,hintStatus});
+   const [{data:hintStatus},{data:inventory}]=await Promise.all([
+    db.rpc("get_aquariva_hint_status",{p_player_id:player.id}),
+    db.rpc("get_aquariva_inventory",{p_player_id:player.id})
+   ]);
+   return response({ok:true,session,hintStatus,inventory});
  }
+ if(body.action==="claim_daily_hint")return response({error:"Подсказка выдаётся только после Rewarded-рекламы на игровом поле"},409);
  if(body.action==="claim_daily_hint"){
    const {data:claim,error}=await db.rpc("claim_aquariva_daily_hint",{p_player_id:player.id});
    if(error){if(error.message.includes("Daily free hint is disabled"))return response({error:"Бесплатная подсказка отключена"},409);return response({error:"Не удалось получить ежедневную подсказку"},400);}

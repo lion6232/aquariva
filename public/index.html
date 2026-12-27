@@ -1010,11 +1010,11 @@ function hud(){
  $('lvl').textContent='Уровень '+S.level;$('lvl').prepend(['','🔥 ','🏅 '][tier(S.level)]);$('coins').innerHTML=currencyIcon('coin')+' '+Number(S.coins||0).toLocaleString('ru-RU');
  const off=busy||solved(S.B);
  const action=(id,icon,label,price,disabled)=>{const b=$(id);if(!b)return;b.innerHTML='<span class="aqActionIcon">'+icon+'</span><span class="aqActionLabel">'+label+'</span>'+(price?'<span class="aqActionPrice">'+price+'</span>':'');b.disabled=!!disabled};
- action('undo','↶',tr('Отменить'),'',off||!S.hist.length);
- action('hint','💡',tr('Подсказка 20').replace(/\s*20$/,''),S.hints?'×'+S.hints:currencyIcon('coin')+' 20',off||(!S.hints&&S.coins<20));
- action('add','🧪',tr('Колба 50').replace(/\s*50$/,''),S.flasks?'×'+S.flasks:currencyIcon('coin')+' 50',off||S.extra||(!S.flasks&&S.coins<50));
- action('small','⚗️',tr('Баночка 25').replace(/\s*25$/,''),S.tiny?'×'+S.tiny:currencyIcon('coin')+' 25',off||S.small>=0||(!S.tiny&&S.coins<25));
- action('mix','🌀',tr('Микс 40').replace(/\s*40$/,''),currencyIcon('coin')+' 40',off||S.coins<40);
+ action('undo','↶',tr('Отменить'),'▶ реклама',off||!S.hist.length);
+ action('hint','💡',tr('Подсказка 20').replace(/\s*20$/,''),'▶ реклама',off);
+ action('add','🧪',tr('Колба 50').replace(/\s*50$/,''),'▶ реклама',off||S.extra);
+ action('small','⚗️',tr('Баночка 25').replace(/\s*25$/,''),'▶ реклама',off||S.small>=0);
+ action('mix','🌀',tr('Микс 40').replace(/\s*40$/,''),'▶ реклама',off);
  action('restart','⟲',tr('Заново'),'',busy);
 }
 function showLevelWin(prize,addCoins){
@@ -1096,17 +1096,16 @@ $('restart').onclick=()=>{
  S.B=base;S.hist=[];S.serverMoves=[];S.serverTrackable=true;S.serverCompleted=false;S.serverCompleting=false;S.turn=0;S.hide=null;
  $('win').style.display='none';$('msg').textContent='';save();build();
 };
-$('undo').onclick=()=>{
- S.B=S.hist.pop();if(Array.isArray(S.serverMoves)&&S.serverMoves.length)S.serverMoves.pop();S.turn=Math.max(0,(S.turn||0)-1);while(S.B.length<V3.length)S.B.push([]);
- save();build();
+$('undo').onclick=async()=>{
+ if(!S.hist.length)return;
+ try{await completeBoardAd('undo');S.B=S.hist.pop();if(Array.isArray(S.serverMoves)&&S.serverMoves.length)S.serverMoves.pop();S.turn=Math.max(0,(S.turn||0)-1);while(S.B.length<V3.length)S.B.push([]);save();build()}
+ catch(e){$('msg').textContent=e.message||'Не удалось получить отмену'}
 };
-$('small').onclick=async()=>{try{if(serverRequired){if(S.tiny>0){const d=await serverCall('shop',{initData:tg.initData,action:'use_small_tube'});S.tiny=Number(d.inventory?.small_tubes)||0}else await serverSpend(25,'small_tube_use')}else if(S.tiny)S.tiny--;else S.coins-=25;S.small=S.B.length;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:2});S.B.push([]);save();build()}catch(e){alert(e.message)}};
-$('add').onclick=async()=>{try{if(serverRequired){if(S.flasks>0){const d=await serverCall('shop',{initData:tg.initData,action:'activate_extra_tube'});S.flasks=Number(d.inventory?.extra_tubes)||0}else await serverSpend(50,'extra_tube_use')}else if(S.flasks)S.flasks--;else S.coins-=50;S.extra=true;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:S.capacity||4});S.B.push([]);save();build()}catch(e){alert(e.message)}};
+$('small').onclick=async()=>{try{await completeBoardAd('small_tube');S.small=S.B.length;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:2});S.B.push([]);save();build()}catch(e){$('msg').textContent=e.message||'Не удалось получить баночку'}};
+$('add').onclick=async()=>{try{await completeBoardAd('extra_tube');S.extra=true;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:S.capacity||4});S.B.push([]);save();build()}catch(e){$('msg').textContent=e.message||'Не удалось получить колбу'}};
 $('hint').onclick=async()=>{
  try{const refMove=solutionHint(S.B.map(b=>b.slice()));const path=refMove?[refMove]:solve(S.B.map(b=>b.slice()));if(!path)throw new Error('Подсказка для текущего состояния не найдена');const move={from:path[0][0],to:path[0][1]};
-  if(serverRequired){if(S.hints>0){const d=await serverCall('shop',{initData:tg.initData,action:'use_hint',level:S.level});S.hints=Number(d.inventory?.hints)||0}else await serverSpend(20,'hint_use')}
-  else if(S.hints)S.hints--;else S.coins-=20;
-  save();hud();select(move.from);$('msg').textContent='Перелейте поднятую колбу в колбу № '+(move.to+1)+' (слева направо)';
+  await completeBoardAd('hint');save();hud();select(move.from);$('msg').textContent='Перелейте поднятую колбу в колбу № '+(move.to+1)+' (слева направо)';
  }catch(e){$('msg').textContent=e.message}
 };
 /* ---- Вкладки ---- */
@@ -1140,19 +1139,19 @@ function ensureAdsgram(){
  });
  return adsgramLoadPromise;
 }
-async function watchAd(){
+async function watchAd(rewardKey){
+ if(!['hint','extra_tube','small_tube','mix','undo'].includes(rewardKey))throw new Error('Неизвестная игровая награда');
  if(adBusy)throw new Error('Дождитесь завершения текущего рекламного показа');
  if(!serverRequired||!tg||!tg.initData)throw new Error('Откройте игру через Telegram для получения награды');
  adBusy=true;
  try{
-  const started=await serverCall('shop',{initData:tg.initData,action:'start_ad_session',requestId:requestId()});
+  const started=await serverCall('shop',{initData:tg.initData,action:'start_ad_session',requestId:requestId(),rewardKey});
   const sessionId=started.session?.session_id;
-  if(!sessionId)throw new Error('Не удалось создать сессию проверки рекламы');
+  if(!sessionId||started.session?.reward_key!==rewardKey)throw new Error('Не удалось создать сессию нужной награды');
   await ensureAdsgram();
   ad=ad||window.Adsgram.init({blockId:AD_BLOCK_ID});
   const result=await ad.show();
   if(!result||result.done!==true||result.error)throw new Error('Реклама не была просмотрена полностью');
-  // The reward is granted only after AdsGram calls the configured server Reward URL.
   let verified=null;
   for(let attempt=0;attempt<40;attempt++){
    const state=await serverCall('shop',{initData:tg.initData,action:'ad_session_status',sessionId});
@@ -1160,11 +1159,20 @@ async function watchAd(){
    if(state.session?.status==='expired')throw new Error('Срок подтверждения рекламы истёк. Награда не начислена.');
    await new Promise(resolve=>setTimeout(resolve,500));
   }
-  if(!verified)throw new Error('AdsGram ещё не подтвердил просмотр серверу. Награда пока не начислена; откройте «Награды» чуть позже.');
-  S.hints=Number(verified.session?.hints??S.hints);
-  S.hintStatus=verified.hintStatus||S.hintStatus;
-  save();hud();show('ads');
+  if(!verified)throw new Error('AdsGram ещё не подтвердил просмотр серверу. Награда пока не начислена.');
+  if(verified.session?.reward_key!==rewardKey)throw new Error('Тип подтверждённой награды не совпадает с действием');
+  const inv=verified.inventory||{};
+  S.hints=Number(inv.hints)||0;S.flasks=Number(inv.extra_tubes)||0;S.tiny=Number(inv.small_tubes)||0;
+  S.hintStatus=verified.hintStatus||S.hintStatus;save();hud();
+  return {sessionId,rewardKey};
  }finally{adBusy=false}
+}
+async function completeBoardAd(rewardKey){
+ const proof=await watchAd(rewardKey);
+ const d=await serverCall('shop',{initData:tg.initData,action:'consume_rewarded_tool',sessionId:proof.sessionId,rewardKey});
+ const inv=d.inventory||{};
+ S.hints=Number(inv.hints)||0;S.flasks=Number(inv.extra_tubes)||0;S.tiny=Number(inv.small_tubes)||0;
+ save();hud();return d;
 }
 
 function requestId(){return crypto.randomUUID?crypto.randomUUID(): 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
@@ -1245,8 +1253,7 @@ const pages={
  game(){fit()},
  shop(p){
   el('h2','Предметы и усиления',p);
-  if(serverRequired&&serverReady){[['1 подсказка', 'hint_1',30],['5 подсказок','hint_5',125],['10 подсказок','hint_10',225],['Большая колба','extra_tube_1',100],['Маленькая баночка','small_tube_1',25]].forEach(([t,sku,c])=>row(p,t+' · '+c+' монет','Купить',()=>serverConsumable(sku),S.coins<c));}
-  else {const packs=[['1 подсказка',50,()=>S.hints++],['1 большая колба',50,()=>S.flasks++],['1 маленькая баночка',25,()=>S.tiny++]];packs.forEach(([t,c,f])=>row(p,t+' за '+c+' монет','Купить',()=>buy(c,f),S.coins<c));}
+  row(p,'Подсказки, отмена, колбы, баночки и микс выдаются только после Rewarded-рекламы прямо на игровом поле.');
   el('h2','Оформление',p);
   row(p,'Фоны игры','Открыть',()=>show('themes'));
   row(p,'Фоны колб','Открыть',()=>show('skins'));
@@ -1269,18 +1276,10 @@ const pages={
   }
  },
  ads(p){
-  el('h2','Награды за рекламу',p);
-  row(p,'Вернуться в магазин','Назад',()=>show('shop'));
-  const status=S.hintStatus||{},used=Number(status.daily_ad_claims)||0,limit=Number(status.daily_ad_limit)||3;
-  row(p,'Бесплатная подсказка дня',status.daily_free_claimed?'Уже получена':'Получить',async()=>{
-   try{const d=await serverCall('shop',{initData:tg.initData,action:'claim_daily_hint'});
-    S.hints=Number(d.inventory?.hints??S.hints);S.hintStatus=d.hintStatus||S.hintStatus;save();hud();show('ads');
-   }catch(e){alert(e.message||'Не удалось получить подсказку')}
-  },!!status.daily_free_claimed||!serverReady);
-  row(p,'Рекламные подсказки сегодня: '+used+' из '+limit);
-  row(p,'1 подсказка за полный просмотр Rewarded-рекламы','Смотреть',async()=>{
-   try{await watchAd()}catch(e){alert(e.message||'Реклама недоступна')}
-  },!serverRequired||!tg?.initData||used>=limit);
+ el('h2','Награды за рекламу',p);
+ row(p,'Вернуться в магазин','Назад',()=>show('shop'));
+ row(p,'Дневного лимита нет. Все игровые помощники доступны прямо на поле после полного Rewarded-просмотра.');
+ row(p,'Подсказка, отмена, колба, баночка и микс','Перейти к игре',()=>show('game'),!serverReady);
  },
  store(p,got){
   el('h2','Склад сундуков',p);
@@ -1578,7 +1577,7 @@ AquaRiva|AquaRiva|AquaRiva
 Соберите один цвет, чтобы открыть штору|Зберіть один колір, щоб відкрити штору|Sort one color to open the curtain
 Решение не найдено. Отмените ход или добавьте колбу.|Рішення не знайдено. Скасуйте хід або додайте колбу.|No solution found. Undo or add a flask.
 Перелейте поднятую колбу в колбу № # (слева направо)|Перелийте підняту колбу в колбу № # (зліва направо)|Pour the raised flask into flask # (from the left)
-Перемешать не получилось, монеты не списаны|Не вдалося перемішати, монети не списано|Shuffle failed, no coins were taken
+Перемешать не получилось|Не вдалося перемішати, монети не списано|Shuffle failed, no coins were taken
 Подсказки за монеты|Підказки за монети|Hints for coins
 # подсказка за # монет|# підказка за # монет|# hint for # coins
 # большая колба за # монет|# велика колба за # монет|# large flask for # coins
@@ -1828,7 +1827,7 @@ $('mix').onclick=async()=>{
  const old=S.B,keep=b=>!b.length||done(b);let shuffled=null;
  for(let t=0;t<40;t++){const u=old.filter(b=>!keep(b)).flat();for(let i=u.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[u[i],u[j]]=[u[j],u[i]]}const B=old.map(b=>keep(b)?b.slice():u.splice(0,b.length));if(!solved(B)&&solve(B)){shuffled=B;break}}
  if(!shuffled){$('msg').textContent='Перемешать не получилось, монеты не списаны';return}
- try{if(serverRequired)await serverSpend(40,'mix_use');else S.coins-=40;S.B=shuffled;S.hist=[];if(serverRequired){S.serverMoves=S.serverMoves||[];S.serverMoves.push({type:'mix',board:shuffled.map(t=>t.slice())});S.serverTrackable=true}else{S.serverTrackable=false;S.serverMoves=[]}S.hide=null;save();build()}catch(e){$('msg').textContent=e.message}
+ try{if(serverRequired)await completeBoardAd('mix');else throw new Error('Перемешивание доступно после Rewarded-рекламы в Telegram');S.B=shuffled;S.hist=[];S.serverMoves=S.serverMoves||[];S.serverMoves.push({type:'mix',board:shuffled.map(t=>t.slice())});S.serverTrackable=true;S.hide=null;save();build()}catch(e){$('msg').textContent=e.message}
 };
 addEventListener('resize',()=>fit());
 
