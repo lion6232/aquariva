@@ -1,0 +1,25 @@
+name: Deploy AquaRiva Cloudflare Worker
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "public/**"
+      - "wrangler.toml"
+      - ".github/workflows/deploy-aquariva-worker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Deploy static assets to Cloudflare Workers
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          command: deploy
