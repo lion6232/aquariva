@@ -689,6 +689,28 @@ html body #bottleField .aqBottle,html body #bottleField .aqBottle .aqBottleVisua
 #p-home #addHome[hidden]{display:none}
 #p-home #play{order:2}
 #p-home #addHome{order:3}
+/* AquaRiva Play CTA: one premium 3D appearance for RU, UK and EN. */
+html body #p-home #play{
+ width:min(86%,360px);
+ max-width:360px;
+ min-height:clamp(52px,7.2svh,64px);
+ aspect-ratio:auto;
+ border:2px solid #a5fff2;
+ border-radius:999px;
+ background:linear-gradient(180deg,#54f5dc 0%,#2edbc5 38%,#0db5a6 72%,#078b83 100%);
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -4px 0 rgba(0,75,78,.28),0 6px 0 #05645f,0 10px 18px rgba(0,0,0,.42);
+ color:#fff;
+ font-family:Rubik,system-ui,sans-serif;
+ font-size:clamp(18px,4.6vw,21px);
+ font-weight:900;
+ letter-spacing:.035em;
+ text-shadow:0 2px 2px rgba(0,65,62,.55);
+ overflow:visible;
+}
+html body #p-home #play:active{
+ transform:translateY(4px);
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.4),inset 0 -2px 0 rgba(0,75,78,.25),0 2px 0 #05645f,0 5px 10px rgba(0,0,0,.35);
+}
 /* без размытия под карточками: вид тот же, нагрузка меньше */
 html body .page .card{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;--glass:linear-gradient(165deg,rgba(14,58,91,.95),rgba(4,23,45,.96))}
 </style>
