@@ -1428,6 +1428,7 @@ async function refreshTasksPage(p){
    serverCall('player-tasks',{initData:tg.initData})
   ]);
   const claimed=daily.claimedToday;
+   row(p,'Вступить в группу · +50 монет','Вступить',()=>alert('Ссылка на группу ещё не добавлена.'),true);
   row(p,'Ежедневная награда: '+(claimed?'уже получена сегодня':'+25 монет'),claimed?'Получено':'Забрать',async()=>{
    try{const r=await serverCall('daily-reward',{initData:tg.initData,claim:true});if(r.progress){S.coins=Number(r.progress.aqua_coins)||0;S.serverBalanceBase=S.coins}save();hud();show('tasks')}catch(e){alert(e.message)}
   },claimed);
@@ -1908,6 +1909,8 @@ DEMO: награды появятся после подключения серв
 # подсказка · # монет|# підказка · # монет|# hint · # coins
 Большая колба · # монет|Велика колба · # монет|Large flask · # coins
 Маленькая баночка · # монет|Маленька баночка · # монет|Small jar · # coins
+Вступить в группу · +50 монет|Приєднатися до групи · +50 монет|Join the group · +50 coins
+Вступить|Приєднатися|Join
 Сервер недоступен. Сундуки и монеты не изменяются без подтверждения сервера.|Сервер недоступний. Скрині та монети не змінюються без підтвердження сервера.|Server unavailable. Chests and coins are unchanged.`.split('\n').forEach(l=>{const[ru,uk,en]=l.split('|');DICT[ru]={uk,en}});
 const PREFIX=`Не удалось сохранить победу: |Не вдалося зберегти перемогу: |Could not save the win: 
 Ошибка сохранения: |Помилка збереження: |Save error: 
