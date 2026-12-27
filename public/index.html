@@ -1439,8 +1439,6 @@ async function refreshTasksPage(p){
     claimedAlready?'Получено':done?'Забрать +'+m.reward:' '+m.progress+'/'+m.target,
     async()=>{try{const r=await serverCall('player-tasks',{initData:tg.initData,claimKey:m.key});S.coins=Number(r.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;save();hud();show('tasks')}catch(e){alert(e.message)}},!done||claimedAlready);
   });
-  el('h2','Достижения',p);
-  const earnedAchievements=data.claimed_achievements||[];(data.achievements||[]).forEach(a=>row(p,a.key+' · '+(earnedAchievements.includes(a.key)?'Получено':a.progress+'/'+a.target+' · '+a.reward+' монет')));
   S.coins=Number(tasks.progress?.aqua_coins)||S.coins;S.serverBalanceBase=S.coins;save();hud();
  }catch(e){row(p,'Не удалось загрузить задания: '+e.message);row(p,'Откройте игру в Telegram и повторите.')}
 }
@@ -1901,7 +1899,6 @@ DEMO: награды появятся после подключения серв
 уже получена сегодня|вже отримана сьогодні|already claimed today
 Получено|Отримано|Claimed
 Забрать +#|Забрати +#|Claim +#
-Достижения|Досягнення|Achievements
 Откройте игру в Telegram и повторите.|Відкрийте гру в Telegram і повторіть.|Open the game in Telegram and retry.
 Предметы и усиления|Предмети та підсилення|Items and boosters
 # подсказок|# підказок|# hints
