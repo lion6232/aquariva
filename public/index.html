@@ -1239,11 +1239,11 @@ async function check(){
  $('win').style.display='flex';
  const prize=[25,40,10][tier(S.level)];
  $('win').style.display='block';
- $('win').querySelector('p').textContent=serverRequired?'Сохраняем победу на сервере…':'+'+prize+' монет';
- $('next').textContent='Сохранение…';$('next').disabled=true;
+ $('win').querySelector('p').textContent=serverRequired?'Завершаем уровень…':'+'+prize+' монет';
+ $('next').textContent='Подождите…';$('next').disabled=true;
  if(serverRequired){
-  if(!serverReady){$('next').disabled=false;$('msg').textContent='Нет связи с сервером. Победа пока не сохранена.';$('win').querySelector('p').textContent='Ожидается подключение';$('win').style.display='block';$('next').disabled=false;$('next').textContent='Повторить';$('next').onclick=()=>check();return}
-  if(!S.serverTrackable){$('next').disabled=false;$('msg').textContent='Этот уровень начат до включения синхронизации. Завершите его локально; следующий уровень уже будет сохраняться на сервер.';$('win').querySelector('p').textContent='Прогресс этого уровня не синхронизирован';$('win').style.display='block';$('next').textContent='Следующий уровень';$('next').onclick=nextLevel;return}
+  if(!serverReady){$('next').disabled=false;$('msg').textContent='Не удалось сохранить уровень. Проверьте соединение и попробуйте ещё раз.';$('win').querySelector('p').textContent='Уровень пока не сохранён';$('win').style.display='block';$('next').disabled=false;$('next').textContent='Повторить';$('next').onclick=()=>check();return}
+  if(!S.serverTrackable){$('next').disabled=false;$('msg').textContent='Этот уровень не будет сохранён. Следующий уровень сохранится автоматически.';$('win').querySelector('p').textContent='Уровень пройден';$('win').style.display='block';$('next').textContent='Следующий уровень';$('next').onclick=nextLevel;return}
   S.serverCompleting=true;busy=true;hud();
   try{
    const result=await serverCall('aqua-game',{initData:tg.initData,level:S.level,engineVersion:S.engineVersion||2,moves:S.serverMoves||[],extraTubes:S.serverExtraTubes||[],initialBoard:S.initialBoard||null});
@@ -1256,9 +1256,9 @@ async function check(){
    $('next').disabled=false;$('next').textContent='Следующий уровень';$('next').onclick=nextLevel;
   }catch(error){
    serverError=String(error&&error.message||error);
-   $('msg').textContent='Не удалось сохранить победу: '+serverError;
+   $('msg').textContent='Не удалось сохранить уровень. Попробуйте ещё раз.';
    // Keep the win dialog open and expose the actual server response, not a generic failure.
-   $('win').querySelector('p').textContent='Ошибка сохранения: '+serverError;
+   $('win').querySelector('p').textContent='Уровень пока не сохранён';
    $('win').style.display='block';$('next').disabled=false;$('next').textContent='Повторить';$('next').onclick=()=>check();
   }finally{busy=false;S.serverCompleting=false;hud();save()}
   return;
@@ -1531,9 +1531,7 @@ const pages={
       S.backgroundId=id;theme();save();show('themes');
      }catch(error){alert(error.message);choose.disabled=false}
     };
-   });
-   el('div','Первый фон стоит 600 Aqua Coins. Каждый следующий дороже на 200 монет. Покупка закрепляется за вашим аккаунтом.',p,'card');
-  }).catch(error=>{loading.textContent=error.message;});
+   });}).catch(error=>{loading.textContent=error.message;});
  },
  ads(p){
  el('h2',S.vipActive?'VIP · реклама отключена':'Награды за рекламу',p);
@@ -1544,7 +1542,7 @@ const pages={
  },
  store(p,got){
   el('h2','Склад сундуков',p);
-  if(serverRequired&&!serverReady){row(p,'Сервер недоступен. Сундуки и монеты не изменяются без подтверждения сервера.');return}
+  if(serverRequired&&!serverReady){row(p,'Не удалось загрузить сундуки. Попробуйте немного позже.');return}
   row(p,'Вернуться в кабинет','Назад',()=>show('me'));
   if(got)row(p,'Получена награда: '+got);
   if(serverRequired&&serverReady){
@@ -1659,16 +1657,16 @@ const pages={
   row(p,'Поделиться игрой с другом','Отправить',()=>{
    tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(tr('Сыграй в AquaRiva!')));
   });
-  if(!REF_API){row(p,'DEMO: награды появятся после подключения сервера.');return}
+  if(!REF_API)return
   row(p,'За каждого нового друга: +'+REF_BONUS+' монет');
   if(refCount!==null)row(p,'Приглашено друзей: '+refCount);
-  else if(refError)row(p,'Не удалось связаться с сервером');
+  
  },
  top(p,world){
   el('h2','Рейтинг',p);
   const sw=el('div','',p,'card');
   [['Мой',false],['Мировой',true]].forEach(([t,w])=>{const b=el('button',t,sw);b.disabled=!!world===w;b.onclick=()=>show('top',w)});
-  if(world){row(p,'Мировой рейтинг появится после подключения сервера.');return}
+  if(world)return
   const list=Object.entries(S.best).sort((a,b)=>b[0]-a[0]).slice(0,30);
   if(!list.length)row(p,'Пройдите уровень, и здесь появится рекорд.');
   list.forEach(([l,m])=>row(p,'Уровень '+l+': ходов '+m));
@@ -1685,7 +1683,7 @@ const pages={
     if(!serverReady||!tg?.initData)throw new Error('Откройте игру через Telegram и дождитесь синхронизации');
     const result=await serverCall('gift-requests',{initData:tg.initData,action:'create',starsAmount:50,requestId:requestId()});
     await syncEconomy();
-    if(!result.adminNotified)alert(tr('Запрос сохранён, но уведомление администратору не отправлено'));
+    
     show('me');
    }catch(e){alert(e.message||'Не удалось отправить заявку')}
   },!serverReady||!tg?.initData||Number(S.stars||0)<50);
@@ -1832,7 +1830,7 @@ Telegram Stars: от # до # (скоро)|Telegram Stars: від # до # (ск
 Отклонена|Відхилена|Rejected
 Отменена|Скасована|Cancelled
 Отменить|Скасувати|Cancel
-Запрос сохранён, но уведомление администратору не отправлено|Запит збережено, але сповіщення адміністратору не надіслано|Request saved, but admin notification was not sent
+
 Заявок пока нет|Заявок поки немає|No requests yet
 AquaRiva|AquaRiva|AquaRiva
 Главная|Головна|Home
@@ -1898,15 +1896,15 @@ AquaRiva|AquaRiva|AquaRiva
 Из сундука выпало монет: #|Зі скрині випало монет: #|Coins from the chest: #
 🎁 Сундук: от # до # монет|🎁 Скриня: від # до # монет|🎁 Chest: # to # coins
 Пустой слот|Порожній слот|Empty slot
-Telegram Stars: #. Появятся после подключения сервера.|Telegram Stars: #. З’являться після підключення сервера.|Telegram Stars: #. Available once the server is connected.
+
 Пригласить друга|Запросити друга|Invite a friend
 Поделиться игрой с другом|Поділитися грою з другом|Share the game with a friend
 Отправить|Надіслати|Send
 Сыграй в AquaRiva!|Зіграй в AquaRiva!|Play AquaRiva!
-Награды за приглашения появятся после подключения сервера.|Нагороди за запрошення з’являться після підключення сервера.|Invite rewards arrive once the server is connected.
+
 Мой|Мій|Mine
 Мировой|Світовий|World
-Мировой рейтинг появится после подключения сервера.|Світовий рейтинг з’явиться після підключення сервера.|World ranking arrives once the server is connected.
+
 Пройдите уровень, и здесь появится рекорд.|Пройдіть рівень, і тут з’явиться рекорд.|Complete a level to see your record here.
 Уровень #: ходов #|Рівень #: ходів #|Level #: # moves
 Гость|Гість|Guest
@@ -1932,7 +1930,7 @@ if(!S.lang)S.lang=String(lc||'').startsWith('uk')?'uk':String(lc||'').startsWith
 Скопировать|Копіювати|Copy
 Скопировано|Скопійовано|Copied
 Не вышло|Не вдалося|Failed
-DEMO: награды появятся после подключения сервера.|DEMO: нагороди з’являться після підключення сервера.|DEMO: rewards arrive once the server is connected.
+
 За каждого нового друга: +# монет|За кожного нового друга: +# монет|For each new friend: +# coins
 Приглашено друзей: #|Запрошено друзів: #|Friends invited: #
 Не удалось связаться с сервером|Не вдалося зв’язатися із сервером|Could not reach the server`.split('\n').forEach(l=>{const[ru,uk,en]=l.split('|');DICT[ru]={uk,en}});
@@ -1954,12 +1952,12 @@ DEMO: награды появятся после подключения серв
 Мифический сундук|Міфічна скриня|Mythic chest
 Деревянный сундук|Дерев’яна скриня|Wooden chest
 Легендарный сундук|Легендарна скриня|Legendary chest
-Сохраняем победу на сервере…|Зберігаємо перемогу на сервері…|Saving your win…
+
 Сохранение…|Збереження…|Saving…
 Нет связи с сервером. Победа пока не сохранена.|Немає зв’язку із сервером. Перемогу ще не збережено.|No server connection. Win not saved yet.
 Ожидается подключение|Очікується підключення|Waiting for connection
 Повторить|Повторити|Retry
-Прогресс этого уровня не синхронизирован|Прогрес цього рівня не синхронізовано|This level is not synced
+
 Задания и ежедневные награды|Завдання та щоденні нагороди|Tasks and daily rewards
 Ежедневные и недельные задания|Щоденні та тижневі завдання|Daily and weekly tasks
 Пройти # уровень сегодня|Пройти # рівень сьогодні|Complete # level today
@@ -1979,7 +1977,7 @@ DEMO: награды появятся после подключения серв
 Маленькая баночка · # монет|Маленька баночка · # монет|Small jar · # coins
 Вступить в группу · +50 монет|Приєднатися до групи · +50 монет|Join the group · +50 coins
 Вступить|Приєднатися|Join
-Сервер недоступен. Сундуки и монеты не изменяются без подтверждения сервера.|Сервер недоступний. Скрині та монети не змінюються без підтвердження сервера.|Server unavailable. Chests and coins are unchanged.`.split('\n').forEach(l=>{const[ru,uk,en]=l.split('|');DICT[ru]={uk,en}});
+`.split('\n').forEach(l=>{const[ru,uk,en]=l.split('|');DICT[ru]={uk,en}});
 const PREFIX=`Не удалось сохранить победу: |Не вдалося зберегти перемогу: |Could not save the win: 
 Ошибка сохранения: |Помилка збереження: |Save error: 
 Ежедневная награда: |Щоденна нагорода: |Daily reward: 
@@ -2008,7 +2006,7 @@ Telegram не смог завершить оплату. Попробуй ещё 
 Лёд растает через {} ходов|Крига розтане через {} ходів|Ice melts in {} moves
 Уровень {}|Рівень {}|Level {}
 ▶ реклама|▶ реклама|▶ ad
-Этот уровень начат до включения синхронизации. Завершите его локально; следующий уровень уже будет сохраняться на сервер.|Цей рівень почато до синхронізації. Завершіть його локально; наступний збережеться на сервері.|This level started before sync. Finish it locally; the next one will be saved on the server.
+
 Не удалось получить отмену|Не вдалося отримати скасування|Could not get an undo
 Не удалось получить баночку|Не вдалося отримати баночку|Could not get a jar
 Не удалось получить колбу|Не вдалося отримати колбу|Could not get a flask
@@ -2241,7 +2239,7 @@ async function startAquaRiva(){
   Promise.all([syncShop(),syncEconomy()]).catch(error=>{serverError=String(error&&error.message||error)});
  }catch(error){
   serverReady=false;serverError=String(error&&error.message||error);
-  $('msg').textContent='Сервер AquaRiva недоступен: '+serverError;
+  $('msg').textContent='Не удалось загрузить игру. Проверьте соединение и попробуйте ещё раз.';
  }
 }
 startAquaRiva();
