@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createLevelWithSolution, getLevelCapacity } from "./_shared/game.ts";
+import { REFERENCE_LEVELS } from "./_shared/reference-levels-flat.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } });
@@ -73,16 +74,44 @@ function findSolution(start: Board, m: Mechanics, turn: number) {
   };
   return dfs(start,turn);
 }
-function createAquaLevel(level: number): { board: Board; mechanics: Mechanics; capacity: number; colorCount: number } {
+function createAquaLevelV2(level: number): { board: Board; mechanics: Mechanics; capacity: number; colorCount: number } {
   const generated = createLevelWithSolution(level);
   const board = generated.tubes.map(tube => tube.map(color => parseInt(color, 36) - 1));
   const colorLimit = Math.max(...board.flat()) + 1;
   return { board, mechanics: {}, capacity: getLevelCapacity(level), colorCount: colorLimit };
 }
 
-function verifyAquaLevel(level: number, rawMoves: unknown, rawExtras: unknown) {
+function createLegacyAquaLevel(level: number): { board: Board; mechanics: Mechanics; capacity: number; colorCount: number } {
+  const reference = REFERENCE_LEVELS[level - 1];
+  if (level >= 1796 && level <= 2596 && reference) {
+    const [levelCapacity, encodedTubes] = reference;
+    const records = typeof encodedTubes === "string" ? encodedTubes.split(".") : encodedTubes;
+    const board = records.map(tube => [...tube].reverse().filter(c => c !== "0").map(c => parseInt(c, 36) - 1));
+    const colorLimit = Math.max(...board.flat()) + 1;
+    return { board, mechanics: {}, capacity: levelCapacity, colorCount: colorLimit };
+  }
+  let seed = level * 7919 + 17;
+  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+  const n = colorCount(level), list = mechanics(level);
+  for (let tries=0; tries<1000; tries++) {
+    const units: number[] = []; for(let c=0;c<n;c++) units.push(c,c,c,c);
+    for(let i=units.length-1;i;i--){const j=Math.floor(random()*(i+1));[units[i],units[j]]=[units[j],units[i]];}
+    const board: Board=[]; for(let c=0;c<n;c++) board.push(units.slice(c*4,c*4+4)); board.push([],[]);
+    const m: Mechanics = {}, has=(x:string)=>tries<200&&list.includes(x);
+    const colorNot=(tube:number[])=>[...Array(n).keys()].find(c=>!tube.includes(c));
+    if(has("curtain"))m.curtain=0;
+    if(has("ice"))m.ice=1;
+    if(has("lock"))m.lock=[2,colorNot(board[2])!];
+    if(has("cork"))m.cork=[n,(level*7)%n];
+    if(has("tiny"))m.tiny=n+1;
+    if(!solved(board,4)&&findSolution(board,m,0))return {board,mechanics:m,capacity:4,colorCount:n};
+  }
+  throw new Error("Unable to generate a solvable legacy AquaRiva level");
+}
+
+function verifyAquaLevel(level: number, rawMoves: unknown, rawExtras: unknown, engineVersion = 1) {
   if (!Number.isInteger(level) || level < 1 || level > 10000 || !Array.isArray(rawMoves) || rawMoves.length < 1 || rawMoves.length > 1000 || !Array.isArray(rawExtras) || rawExtras.length > 3) return null;
-  const generated=createAquaLevel(level), board=generated.board, m=generated.mechanics, levelCapacity=generated.capacity, colorLimit=generated.colorCount;
+  const generated=Number(engineVersion)>=2?createAquaLevelV2(level):createLegacyAquaLevel(level), board=generated.board, m=generated.mechanics, levelCapacity=generated.capacity, colorLimit=generated.colorCount;
   const extras=new Map<number,number>();
   for(let i=0;i<rawExtras.length;i++){
     const x=rawExtras[i] as Record<string,unknown>;
@@ -128,7 +157,7 @@ Deno.serve(async req => {
   if(!verified)return reply({error:"Telegram authorization data is invalid or expired"},401);
   let user:{id?:number};try{user=JSON.parse(verified.user??"null");}catch{return reply({error:"Invalid Telegram user"},401);}
   if(!user||typeof user.id!=="number"||!Number.isSafeInteger(user.id)||user.id<=0)return reply({error:"Telegram user ID is missing"},401);
-  const validation=verifyAquaLevel(Number(body.level),body.moves,body.extraTubes??[]);
+  const validation=verifyAquaLevel(Number(body.level),body.moves,body.extraTubes??[],body.engineVersion);
   if(!validation)return reply({error:"Level completion could not be verified"},400);
   const db=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:player,error:playerError}=await db.from("players").select("id").eq("telegram_id",String(user.id)).maybeSingle();
