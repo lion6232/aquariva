@@ -612,6 +612,7 @@ body:has(#p-shop.on,#p-store.on,#p-themes.on,#p-skins.on,#p-avatars.on,#p-ads.on
 <p id="msg"></p>
 <div id="actions"><button id="undo">Отменить</button><button id="hint">Подсказка 20</button><button id="add">Колба 50</button><button id="small">Баночка 25</button><button id="mix">Микс 40</button><button id="restart">Заново</button></div></section>
 <nav id="tabs"><button data-t="home" class="on">Главная</button><button data-t="shop">Магазин</button><button data-t="top">Рейтинг</button><button data-t="me">Кабинет</button></nav>
+<script src="/assets/reference-levels-1796-2596.js"></script>
 <script>
 const $=id=>document.getElementById(id),tg=window.Telegram&&Telegram.WebApp;
 if(tg){tg.ready();tg.expand();
@@ -639,7 +640,7 @@ async function serverCall(name,body){
  return data;
 }
 const REF_BONUS=50; // должно совпадать с текстом для игрока
-let S={level:1,coins:100,B:null,hist:[],serverMoves:[],serverExtraTubes:[],serverTrackingVersion:1,serverTrackable:true,serverCompleted:false,serverBalanceBase:100,extra:false,hints:0,flasks:0,M:{},turn:0,tiny:0,chests:0,queue:[],next:4,gotFirst:false,box:null,slots:2,open:null,themes:['lagoon'],skins:['ice'],skin:'ice',avatars:[],avatar:'',intro:false,theme:'lagoon',vibro:true,wins:0,moves:0,best:{}};
+let S={level:1,coins:100,capacity:4,referenceVersion:0,referenceSolution:null,B:null,hist:[],serverMoves:[],serverExtraTubes:[],serverTrackingVersion:1,serverTrackable:true,serverCompleted:false,serverBalanceBase:100,extra:false,hints:0,flasks:0,M:{},turn:0,tiny:0,chests:0,queue:[],next:4,gotFirst:false,box:null,slots:2,open:null,themes:['lagoon'],skins:['ice'],skin:'ice',avatars:[],avatar:'',intro:false,theme:'lagoon',vibro:true,wins:0,moves:0,best:{}};
 let storedState=null;
 try{storedState=JSON.parse(localStorage.getItem(KEY))||null;if(storedState)Object.assign(S,storedState)}catch(e){}
 S.serverTrackable=!!(storedState&&storedState.serverTrackingVersion===1&&Array.isArray(storedState.serverMoves)&&Array.isArray(storedState.serverExtraTubes));
@@ -649,8 +650,8 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 /* ---- Логика (не зависит от графики) ---- */
 const top1=b=>b[b.length-1];
 const run=b=>{let n=0;while(n<b.length&&b[b.length-1-n]===top1(b))n++;return n};
-const cap=i=>i===S.small||(S.M&&S.M.tiny===i)?2:4;
-const can=(a,b,c=4)=>a.length>0&&b.length<c&&(!b.length||top1(a)===top1(b));
+const cap=i=>i===S.small||(S.M&&S.M.tiny===i)?2:(S.capacity||4);
+const can=(a,b,c=S.capacity||4)=>a.length>0&&b.length<c&&(!b.length||top1(a)===top1(b));
 const pour=(B,i,j)=>{const n=Math.min(run(B[i]),cap(j)-B[j].length);for(let k=0;k<n;k++)B[j].push(B[i].pop());return n};
 const MAX=10000;
 const tier=l=>l>=10&&l%10===0?2:l>=10&&l%5===0?1:0; // 1 сложный, 2 суперсложный
@@ -659,7 +660,7 @@ function colors(l){
  if(tier(l))n+=tier(l);else if(l>10&&l%5===1)n-=1; // передышка после сложного
  return Math.max(3,Math.min(n,11));
 }
-const done=b=>b.length===4&&run(b)===4;
+const done=b=>b.length===(S.capacity||4)&&run(b)===(S.capacity||4);
 /* Усложнения: M.curtain, M.ice — номер колбы; M.lock, M.cork — [колба, цвет]; M.tiny — колба на 2 слоя */
 function mechanics(l){
  const av=[['ice',30],['lock',75],['cork',150],['tiny',300]].filter(x=>l>=x[1]);
@@ -675,7 +676,7 @@ const why=(B,i,turn)=>{const m=S.M||{},got=c=>B.some(b=>done(b)&&(c===undefined|
  if(m.lock&&m.lock[0]===i&&!got(m.lock[1]))return'lock';
  return''};
 const corkOK=(B,i,j)=>!(S.M&&S.M.cork&&S.M.cork[0]===j&&top1(B[i])!==S.M.cork[1]);
-const solved=B=>B.every(b=>!b.length||(b.length===4&&run(b)===4));
+const solved=B=>B.every(b=>!b.length||(b.length===(S.capacity||4)&&run(b)===(S.capacity||4)));
 function solve(start,turn=S.turn||0){
  const seen=new Set();let nodes=0;
  const dfs=(B,t)=>{
@@ -686,7 +687,7 @@ function solve(start,turn=S.turn||0){
   seen.add(k);
   for(const full of[1,0])for(let i=0;i<B.length;i++)for(let j=0;j<B.length;j++){
    if(!B[j].length===!!full)continue;
-   if(i===j||why(B,i,t)||why(B,j,t)||!can(B[i],B[j],cap(j))||!corkOK(B,i,j)||(cap(i)===4&&!B[j].length&&run(B[i])===B[i].length))continue;
+   if(i===j||why(B,i,t)||why(B,j,t)||!can(B[i],B[j],cap(j))||!corkOK(B,i,j)||(cap(i)===(S.capacity||4)&&!B[j].length&&run(B[i])===B[i].length))continue;
    const C=B.map(b=>b.slice());pour(C,i,j);
    const r=dfs(C,t+1);if(r)return[[i,j],...r];
   }
@@ -695,10 +696,16 @@ function solve(start,turn=S.turn||0){
  return dfs(start,turn);
 }
 function generate(level){
+ S.referenceVersion=1;
+ const ref=window.AQUARIVA_REFERENCE_LEVELS&&window.AQUARIVA_REFERENCE_LEVELS[level-1796];
+ if(ref){
+  S.capacity=Number(ref[0]);S.M={};S.referenceSolution=ref[2];
+  return ref[1].split('.').map(t=>Array.from(t).reverse().filter(c=>c!=='0').map(c=>parseInt(c,16)-1));
+ }
+ S.capacity=4;S.referenceSolution=null;
  let s=level*7919+17;
  const rnd=()=>(s=(s*48271)%2147483647)/2147483647;
- const n=colors(level);
- const list=mechanics(level);
+ const n=colors(level),list=mechanics(level);
  for(let tries=0;;tries++){
   const u=[];for(let c=0;c<n;c++)u.push(c,c,c,c);
   for(let i=u.length-1;i;i--){const j=Math.floor(rnd()*(i+1));[u[i],u[j]]=[u[j],u[i]]}
@@ -713,6 +720,21 @@ function generate(level){
   S.M=M;
   if(!solved(B)&&solve(B,0))return B;
  }
+}
+function referenceHint(B){
+ const ref=window.AQUARIVA_REFERENCE_LEVELS&&window.AQUARIVA_REFERENCE_LEVELS[S.level-1796];
+ if(!ref)return null;
+ const state=ref[1].split('.').map(t=>Array.from(t).reverse().filter(c=>c!=='0').map(c=>parseInt(c,16)-1));
+ while(state.length<B.length)state.push([]);
+ const same=(a,b)=>a.length===b.length&&a.every((tube,i)=>tube.length===b[i].length&&tube.every((v,k)=>v===b[i][k]));
+ const moves=[];for(let i=0;i<ref[2].length;i+=2)moves.push([parseInt(ref[2][i],16),parseInt(ref[2][i+1],16)]);
+ if(same(state,B))return moves[0]||null;
+ for(let i=0;i<moves.length;i++){
+  const [from,to]=moves[i];if(from>=state.length||to>=state.length||from===to||!can(state[from],state[to],cap(to)))return null;
+  pour(state,from,to);
+  if(same(state,B))return moves[i+1]||null;
+ }
+ return null;
 }
 
 /* ---- AquaRiva SVG bottle field: presentation only ---- */
@@ -802,7 +824,7 @@ function bottleParts(i,units,th=0){
   let low=H-72;
   layers.forEach(({L},k)=>{const h=low-L;if(h>60)liquid+='<g fill="#fff" fill-opacity=".45"><circle cx="'+(120+(i*37+k*53)%80)+'" cy="'+(L+h*.55)+'" r="8"/><circle cx="'+(270+(i*29+k*31)%70)+'" cy="'+(L+h*.75)+'" r="5"/></g>';low=L});
  }
- const doneBottle=units.length===4&&units.every(u=>u&&u[1]>=.99)&&units.every(u=>u[0]===units[0][0]);
+ const doneBottle=units.length===cap(i)&&units.every(u=>u&&u[1]>=.99)&&units.every(u=>u[0]===units[0][0]);
  const mechanic=S.M||{},ice=mechanic.ice===i&&(S.turn||0)<5,lock=mechanic.lock&&mechanic.lock[0]===i,cork=mechanic.cork&&mechanic.cork[0]===i;
  const overlays=(cork||doneBottle?'<g class="svgStopper"><rect x="32" y="1" width="56" height="14" rx="5" fill="'+(doneBottle?'#ffe08a':hex(mechanic.cork[1]))+'" stroke="#fff2bd" stroke-width="2"/><path d="M40 5 H80" stroke="#fff" stroke-width="2" opacity=".65"/></g>':'')+
  (ice?'<g><path d="M30 84 L90 84 L90 270 L30 270Z" fill="#b9f5ff" fill-opacity=".23" stroke="#e2fbff" stroke-width="2"/><path d="M34 100 L86 248 M86 100 L34 248" stroke="#e7ffff" stroke-opacity=".55" stroke-width="2"/></g>':'')+
@@ -1027,7 +1049,7 @@ $('next').onclick=nextLevel;
 $('restart').onclick=()=>{
  const hadTiny=S.small>=0||S.tiny>0;S.small=-1;
  const base=generate(S.level);S.serverExtraTubes=[];
- if(S.extra){S.serverExtraTubes.push({index:base.length,capacity:4});base.push([])}
+ if(S.extra){S.serverExtraTubes.push({index:base.length,capacity:S.capacity||4});base.push([])}
  if(hadTiny){S.small=base.length;S.serverExtraTubes.push({index:base.length,capacity:2});base.push([])}
  S.B=base;S.hist=[];S.serverMoves=[];S.serverTrackable=true;S.serverCompleted=false;S.serverCompleting=false;S.turn=0;S.hide=null;
  $('win').style.display='none';$('msg').textContent='';save();build();
@@ -1037,9 +1059,9 @@ $('undo').onclick=()=>{
  save();build();
 };
 $('small').onclick=async()=>{try{if(serverRequired){if(S.tiny>0){const d=await serverCall('shop',{initData:tg.initData,action:'use_small_tube'});S.tiny=Number(d.inventory?.small_tubes)||0}else await serverSpend(25,'small_tube_use')}else if(S.tiny)S.tiny--;else S.coins-=25;S.small=S.B.length;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:2});S.B.push([]);save();build()}catch(e){alert(e.message)}};
-$('add').onclick=async()=>{try{if(serverRequired){if(S.flasks>0){const d=await serverCall('shop',{initData:tg.initData,action:'activate_extra_tube'});S.flasks=Number(d.inventory?.extra_tubes)||0}else await serverSpend(50,'extra_tube_use')}else if(S.flasks)S.flasks--;else S.coins-=50;S.extra=true;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:4});S.B.push([]);save();build()}catch(e){alert(e.message)}};
+$('add').onclick=async()=>{try{if(serverRequired){if(S.flasks>0){const d=await serverCall('shop',{initData:tg.initData,action:'activate_extra_tube'});S.flasks=Number(d.inventory?.extra_tubes)||0}else await serverSpend(50,'extra_tube_use')}else if(S.flasks)S.flasks--;else S.coins-=50;S.extra=true;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:S.capacity||4});S.B.push([]);save();build()}catch(e){alert(e.message)}};
 $('hint').onclick=async()=>{
- try{const path=solve(S.B.map(b=>b.slice()));if(!path)throw new Error('Решение не найдено');const move={from:path[0][0],to:path[0][1]};
+ try{const refMove=referenceHint(S.B.map(b=>b.slice()));const path=refMove?[refMove]:solve(S.B.map(b=>b.slice()));if(!path)throw new Error('Подсказка для текущего состояния не найдена');const move={from:path[0][0],to:path[0][1]};
   if(serverRequired){if(S.hints>0){const d=await serverCall('shop',{initData:tg.initData,action:'use_hint',level:S.level});S.hints=Number(d.inventory?.hints)||0}else await serverSpend(20,'hint_use')}
   else if(S.hints)S.hints--;else S.coins-=20;
   save();hud();select(move.from);$('msg').textContent='Перелейте поднятую колбу в колбу № '+(move.to+1)+' (слева направо)';
@@ -1764,7 +1786,8 @@ async function startAquaRiva(){
   const progress=auth.progress||{};
   const serverLevel=Math.max(1,Number(progress.current_level)||1);
   const levelChanged=serverLevel!==Number(S.level);
-  if(levelChanged){S.level=serverLevel;S.B=null;S.serverMoves=[];S.serverExtraTubes=[];S.serverTrackable=true;S.serverCompleted=false}
+  const needsReferenceReload=serverLevel>=1796&&serverLevel<=2596&&S.referenceVersion!==1;
+  if(levelChanged||needsReferenceReload){S.level=serverLevel;S.B=null;S.serverMoves=[];S.serverExtraTubes=[];S.serverTrackable=true;S.serverCompleted=false}
   else if(S.B&&!S.serverTrackable){/* keep the in-progress legacy board; next level will be tracked */}
   S.coins=Math.max(0,Number(progress.aqua_coins)||0);S.serverBalanceBase=S.coins;
   S.serverProgress=progress;S.serverPlayer=auth.player||null;
