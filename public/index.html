@@ -943,7 +943,7 @@ field.addEventListener('click',e=>{
 });
 /* ---- Интерфейс ---- */
 function hud(){
- $('lvl').textContent='Уровень '+S.level;$('lvl').prepend(['','🔥 ','💀 '][tier(S.level)]);$('coins').innerHTML=currencyIcon('coin')+' '+Number(S.coins||0).toLocaleString('ru-RU');
+ $('lvl').textContent='Уровень '+S.level;$('lvl').prepend(['','🔥 ','🏅 '][tier(S.level)]);$('coins').innerHTML=currencyIcon('coin')+' '+Number(S.coins||0).toLocaleString('ru-RU');
  const off=busy||solved(S.B);
  const action=(id,icon,label,price,disabled)=>{const b=$(id);if(!b)return;b.innerHTML='<span class="aqActionIcon">'+icon+'</span><span class="aqActionLabel">'+label+'</span>'+(price?'<span class="aqActionPrice">'+price+'</span>':'');b.disabled=!!disabled};
  action('undo','↶',tr('Отменить'),'',off||!S.hist.length);
