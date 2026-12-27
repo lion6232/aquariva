@@ -253,11 +253,11 @@ Deno.serve(async req => {
   const {data:player,error:playerError}=await db.from("players").select("id").eq("telegram_id",String(user.id)).maybeSingle();
   if(playerError||!player)return reply({error:"Player profile not found"},404);
   const level=Number(body.level);
-  const {data:progressBefore,error:progressBeforeError}=await db.from("player_progress").select("current_level").eq("player_id",player.id).single();
+  const {data:progressBefore,error:progressBeforeError}=await db.from("player_progress").select("current_level,reset_count").eq("player_id",player.id).single();
   if(progressBeforeError||!progressBefore)return reply({error:"Player progress not found"},404);
   if(level!==Number(progressBefore.current_level)){
     if(level<Number(progressBefore.current_level)){
-      const {data:alreadyCompleted}=await db.from("level_completions").select("level_number").eq("player_id",player.id).eq("level_number",level).maybeSingle();
+      const {data:alreadyCompleted}=await db.from("level_completions").select("level_number").eq("player_id",player.id).eq("level_number",level).eq("reset_count",Number(progressBefore.reset_count)).maybeSingle();
       if(alreadyCompleted){
         const {data:latestProgress}=await db.from("player_progress").select("current_level,best_level,aqua_coins").eq("player_id",player.id).single();
         if(latestProgress)return reply({ok:true,awarded:false,duplicate:true,reward:0,achievementAwards:[],progress:latestProgress});
