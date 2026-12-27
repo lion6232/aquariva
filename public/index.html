@@ -755,7 +755,7 @@ async function buyVip(sku,card){
     }
     if(result&&result.status==='paid'){
      await Promise.all([syncShop(),syncEconomy()]);
-     alert('Оплата прошла! VIP активирован до '+new Date(result.vipExpiresAt).toLocaleString('ru-RU'));
+     alert('Оплата прошла! VIP активирован до '+new Date(result.vipExpiresAt).toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU'));
     }else alert('Платёж принят Telegram. Активация VIP обрабатывается, обнови кабинет чуть позже.');
     show('shop');
    }else if(status==='cancelled')alert('Покупка отменена.');
@@ -1206,7 +1206,7 @@ field.addEventListener('click',e=>{
 });
 /* ---- Интерфейс ---- */
 function hud(){
- $('lvl').textContent='Уровень '+S.level;$('lvl').prepend(['','🔥 ','🏅 '][tier(S.level)]);$('coins').innerHTML=currencyIcon('coin')+' '+Number(S.coins||0).toLocaleString('ru-RU');
+ $('lvl').textContent='Уровень '+S.level;$('lvl').prepend(['','🔥 ','🏅 '][tier(S.level)]);$('coins').innerHTML=currencyIcon('coin')+' '+Number(S.coins||0).toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU');
  const off=busy||solved(S.B);
  const action=(id,icon,label,price,disabled)=>{const b=$(id);if(!b)return;b.innerHTML='<span class="aqActionIcon">'+icon+'</span><span class="aqActionLabel">'+label+'</span>'+(price?'<span class="aqActionPrice">'+price+'</span>':'');b.disabled=!!disabled};
  action('undo','↶',tr('Отменить'),'▶ реклама',off||!S.hist.length);
@@ -1522,7 +1522,7 @@ const pages={
     const actions=el('div','',card,'premium-background-actions');
     const previewButton=el('button','Предпросмотр',actions);
     previewButton.onclick=()=>{const expanded=preview.classList.toggle('is-expanded');previewButton.textContent=expanded?'Свернуть':'Предпросмотр'};
-    const choose=el('button',selected?'Выбран':owned?'Применить':'Купить · '+price.toLocaleString('ru-RU')+' монет',actions);
+    const choose=el('button',selected?'Выбран':owned?'Применить':'Купить · '+price.toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU')+' монет',actions);
     choose.disabled=selected||(!owned&&S.coins<price)||!serverReady;
     choose.onclick=async()=>{
      choose.disabled=true;
@@ -1612,7 +1612,7 @@ const pages={
     }
    }
    row(p,'Нажмите на сундук, чтобы начать открытие. Открывается по одному.');
-   const starsRow=el('div','',p,'card');el('span','Внутренний баланс',starsRow);el('b','',starsRow).innerHTML=currencyIcon('stars')+' '+Number(S.stars||0).toLocaleString('ru-RU');
+   const starsRow=el('div','',p,'card');el('span','Внутренний баланс',starsRow);el('b','',starsRow).innerHTML=currencyIcon('stars')+' '+Number(S.stars||0).toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU');
    return;
   }
   fill();row(p,'Сундуков на складе: '+total()+' из '+limit());
@@ -1642,7 +1642,7 @@ const pages={
    }
   }
   row(p,'Нажмите на сундук, чтобы начать открытие. Открывается по одному.');
-  const starsRow=el('div','',p,'card');el('span','Внутренний баланс',starsRow);el('b','',starsRow).innerHTML=currencyIcon('stars')+' '+Number(S.stars||0).toLocaleString('ru-RU');
+  const starsRow=el('div','',p,'card');el('span','Внутренний баланс',starsRow);el('b','',starsRow).innerHTML=currencyIcon('stars')+' '+Number(S.stars||0).toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU');
  },
  invite(p){
   el('h2','Пригласить друга',p);
@@ -1677,7 +1677,7 @@ const pages={
   row(p,u?'Telegram ID: '+u.id:'Откройте игру в Telegram, чтобы увидеть профиль');
   if(S.vipActive)row(p,'VIP активен до '+new Date(S.vipExpiresAt).toLocaleDateString('ru-RU')+' · реклама отключена · сундуки открываются на 50% быстрее.');
   const starsRow=el('div','',p,'card');el('span','Внутренний баланс',starsRow);
-  el('b','',starsRow).innerHTML=currencyIcon('stars')+' '+Number(S.stars||0).toLocaleString('ru-RU');
+  el('b','',starsRow).innerHTML=currencyIcon('stars')+' '+Number(S.stars||0).toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU');
   row(p,'Вывести Telegram звёзды','Подать заявку',async()=>{
    try{
     if(!serverReady||!tg?.initData)throw new Error('Откройте игру через Telegram и дождитесь синхронизации');
@@ -2077,6 +2077,121 @@ DICT['Проверить']={uk:'Перевірити',en:'Check'};
 DICT['Подписка подтверждена! Начислено 50 Aqua Coins.']={uk:'Підписку підтверджено! Нараховано 50 Aqua Coins.',en:'Subscription confirmed! 50 Aqua Coins awarded.'};
 DICT['Подписка уже подтверждена ранее. Повторная награда не начисляется.']={uk:'Підписку вже підтверджено. Повторну нагороду не нараховано.',en:'Subscription was already confirmed. No duplicate reward was given.'};
 DICT['Добавить на главный экран']={uk:'Додати на головний екран',en:'Add to Home Screen'};
+DICT["Открытый сундук"]={uk:"Відкрита скриня",en:"Opened chest"};
+DICT["Выпавший сундук"]={uk:"Випала скриня",en:"Dropped chest"};
+DICT["Завершаем уровень…"]={uk:"Завершуємо рівень…",en:"Completing level…"};
+DICT["Подождите…"]={uk:"Зачекайте…",en:"Please wait…"};
+DICT["Не удалось сохранить уровень. Проверьте соединение и попробуйте ещё раз."]={uk:"Не вдалося зберегти рівень. Перевірте з’єднання та спробуйте ще раз.",en:"Could not save the level. Check your connection and try again."};
+DICT["Уровень пока не сохранён"]={uk:"Рівень ще не збережено",en:"Level not saved yet"};
+DICT["Этот уровень не будет сохранён. Следующий уровень сохранится автоматически."]={uk:"Цей рівень не буде збережено. Наступний рівень збережеться автоматично.",en:"This level will not be saved. The next level will be saved automatically."};
+DICT["Не удалось сохранить уровень. Попробуйте ещё раз."]={uk:"Не вдалося зберегти рівень. Спробуйте ще раз.",en:"Could not save the level. Please try again."};
+DICT["Премиальные фоны игры"]={uk:"Преміальні фони гри",en:"Premium game backgrounds"};
+DICT["Загружаю каталог фонов…"]={uk:"Завантажую каталог фонів…",en:"Loading background catalog…"};
+DICT["Каталог фонов пока не опубликован"]={uk:"Каталог фонів ще не опубліковано",en:"The background catalog has not been published yet"};
+DICT["В каталоге должно быть ровно 8 фонов"]={uk:"У каталозі має бути рівно 8 фонів",en:"The catalog must contain exactly 8 backgrounds"};
+DICT["Предпросмотр"]={uk:"Попередній перегляд",en:"Preview"};
+DICT["Свернуть"]={uk:"Згорнути",en:"Collapse"};
+DICT["Применить"]={uk:"Застосувати",en:"Apply"};
+DICT["Не удалось загрузить сундуки. Попробуйте немного позже."]={uk:"Не вдалося завантажити скрині. Спробуйте трохи пізніше.",en:"Could not load chests. Please try again later."};
+DICT["Не удалось отправить заявку"]={uk:"Не вдалося надіслати заявку",en:"Could not submit the request"};
+DICT["Не удалось загрузить заявки"]={uk:"Не вдалося завантажити заявки",en:"Could not load requests"};
+DICT["Заявок пока нет"]={uk:"Заявок поки немає",en:"No requests yet"};
+DICT["Гость"]={uk:"Гість",en:"Guest"};
+DICT["Откройте игру в Telegram, чтобы увидеть профиль"]={uk:"Відкрийте гру в Telegram, щоб побачити профіль",en:"Open the game in Telegram to view your profile"};
+DICT["Вступить"]={uk:"Приєднатися",en:"Join"};
+DICT["Проверить"]={uk:"Перевірити",en:"Check"};
+DICT["Получено"]={uk:"Отримано",en:"Claimed"};
+DICT["Ссылка для друга"]={uk:"Посилання для друга",en:"Invite link"};
+DICT["Скопировать"]={uk:"Копіювати",en:"Copy"};
+DICT["Скопировано"]={uk:"Скопійовано",en:"Copied"};
+DICT["Не вышло"]={uk:"Не вдалося",en:"Failed"};
+DICT["Поделиться игрой с другом"]={uk:"Поділитися грою з другом",en:"Share the game with a friend"};
+DICT["Отправить"]={uk:"Надіслати",en:"Send"};
+DICT["Сыграй в AquaRiva!"]={uk:"Зіграй в AquaRiva!",en:"Play AquaRiva!"};
+DICT["Открыть"]={uk:"Відкрити",en:"Open"};
+DICT["Купить"]={uk:"Купити",en:"Buy"};
+DICT["Выбран"]={uk:"Обрано",en:"Selected"};
+DICT["Выбрать"]={uk:"Обрати",en:"Select"};
+DICT["Вибрация"]={uk:"Вібрація",en:"Vibration"};
+DICT["Вкл."]={uk:"Увімк.",en:"On"};
+DICT["Выкл."]={uk:"Вимк.",en:"Off"};
+DICT["Язык"]={uk:"Мова",en:"Language"};
+DICT["Прогресс"]={uk:"Прогрес",en:"Progress"};
+DICT["Точно?"]={uk:"Точно?",en:"Are you sure?"};
+DICT["Сбрасываем…"]={uk:"Скидаємо…",en:"Resetting…"};
+DICT["Открой игру через Telegram и повтори сброс"]={uk:"Відкрий гру через Telegram і повтори скидання",en:"Open the game through Telegram and retry the reset"};
+DICT["Сервер не подтвердил полный сброс прогресса"]={uk:"Сервер не підтвердив повне скидання прогресу",en:"The server did not confirm the full progress reset"};
+DICT["Понятно"]={uk:"Зрозуміло",en:"Got it"};
+DICT["Сундук сгорел"]={uk:"Скриня згоріла",en:"Chest burned"};
+DICT["Поздравляем, вы выиграли сундук!"]={uk:"Вітаємо, ви виграли скриню!",en:"Congratulations, you won a chest!"};
+DICT["Награда Stars определяется при открытии сундука"]={uk:"Нагорода Stars визначається під час відкриття скрині",en:"The Stars reward is determined when the chest is opened"};
+DICT["Склад заполнен. Сундук ожидает вашего решения."]={uk:"Склад заповнений. Скриня очікує на ваше рішення.",en:"Storage is full. The chest is waiting for your decision."};
+DICT["Сундук сгорел: свободных ячеек нет."]={uk:"Скриня згоріла: немає вільних комірок.",en:"Chest burned: no free slots available."};
+DICT["Отказаться от сундука"]={uk:"Відмовитися від скрині",en:"Discard chest"};
+DICT["Точно отказаться?"]={uk:"Точно відмовитися?",en:"Are you sure you want to discard it?"};
+DICT["Перемешать не получилось, монеты не списаны"]={uk:"Не вдалося перемішати, монети не списано",en:"Shuffle failed; no coins were deducted"};
+DICT["Перемешивание доступно после Rewarded-рекламы в Telegram"]={uk:"Перемішування доступне після Rewarded-реклами в Telegram",en:"Shuffle is available after a rewarded ad in Telegram"};
+DICT["Внутренний баланс"]={uk:"Внутрішній баланс",en:"Internal balance"};
+DICT["Мировой"]={uk:"Світовий",en:"Global"};
+DICT["Мой"]={uk:"Мій",en:"My score"};
+DICT["50 звёзд за одну заявку"]={uk:"50 зірок за одну заявку",en:"50 Stars per request"};
+DICT["Ожидает проверки"]={uk:"Очікує перевірки",en:"Pending review"};
+DICT["Одобрена"]={uk:"Схвалена",en:"Approved"};
+DICT["Отправлена"]={uk:"Надіслана",en:"Sent"};
+DICT["Отклонена"]={uk:"Відхилена",en:"Rejected"};
+DICT["Отменена"]={uk:"Скасована",en:"Cancelled"};
+DICT["Склад сундуков"]={uk:"Склад скринь",en:"Chest storage"};
+DICT["Пригласить друга"]={uk:"Запросити друга",en:"Invite a friend"};
+DICT["Статистика"]={uk:"Статистика",en:"Statistics"};
+DICT["Настройки"]={uk:"Налаштування",en:"Settings"};
+DICT["Фоны игры"]={uk:"Фони гри",en:"Game backgrounds"};
+DICT["Фоны колб"]={uk:"Фони колб",en:"Flask backgrounds"};
+DICT["Аватары"]={uk:"Аватари",en:"Avatars"};
+DICT["Премиальные фоны игры"]={uk:"Преміальні фони гри",en:"Premium game backgrounds"};
+DICT["Загружаю каталог фонов…"]={uk:"Завантажую каталог фонів…",en:"Loading background catalog…"};
+DICT["Каталог фонов пока не опубликован"]={uk:"Каталог фонів ще не опубліковано",en:"The background catalog has not been published yet"};
+DICT["В каталоге должно быть ровно 8 фонов"]={uk:"У каталозі має бути рівно 8 фонів",en:"The catalog must contain exactly 8 backgrounds"};
+DICT["Задания и ежедневные награды"]={uk:"Завдання та щоденні нагороди",en:"Tasks and daily rewards"};
+DICT["Ежедневные и недельные задания"]={uk:"Щоденні та тижневі завдання",en:"Daily and weekly tasks"};
+DICT["Предметы и усиления"]={uk:"Предмети та підсилення",en:"Items and boosters"};
+DICT["Награды за рекламу"]={uk:"Нагороди за рекламу",en:"Ad rewards"};
+DICT["Завершить уровень сегодня"]={uk:"Завершити рівень сьогодні",en:"Complete a level today"};
+DICT["Пройти 1 уровень сегодня"]={uk:"Пройти 1 рівень сьогодні",en:"Complete 1 level today"};
+DICT["Пройти 3 уровня сегодня"]={uk:"Пройти 3 рівні сьогодні",en:"Complete 3 levels today"};
+DICT["Пройти 5 уровней за неделю"]={uk:"Пройти 5 рівнів за тиждень",en:"Complete 5 levels this week"};
+DICT["Откройте игру в Telegram, чтобы получить свою ссылку"]={uk:"Відкрийте гру в Telegram, щоб отримати своє посилання",en:"Open the game in Telegram to get your link"};
+DICT["Оплата VIP доступна только внутри Telegram."]={uk:"Оплата VIP доступна лише в Telegram.",en:"VIP payment is available only inside Telegram."};
+DICT["Подготовка оплаты…"]={uk:"Підготовка оплати…",en:"Preparing payment…"};
+DICT["Открываем Telegram…"]={uk:"Відкриваємо Telegram…",en:"Opening Telegram…"};
+DICT["Проверяем платёж…"]={uk:"Перевіряємо платіж…",en:"Checking payment…"};
+DICT["Покупка отменена."]={uk:"Покупку скасовано.",en:"Purchase cancelled."};
+DICT["Telegram не смог завершить оплату. Попробуй ещё раз."]={uk:"Telegram не зміг завершити оплату. Спробуй ще раз.",en:"Telegram could not complete the payment. Please try again."};
+DICT["Неизвестная игровая награда"]={uk:"Невідома ігрова нагорода",en:"Unknown game reward"};
+DICT["Дождитесь завершения текущего рекламного показа"]={uk:"Дочекайтеся завершення поточного рекламного показу",en:"Wait for the current ad to finish"};
+DICT["Откройте игру через Telegram для получения награды"]={uk:"Відкрийте гру через Telegram, щоб отримати нагороду",en:"Open the game through Telegram to receive the reward"};
+DICT["Не удалось создать сессию нужной награды"]={uk:"Не вдалося створити сесію потрібної нагороди",en:"Could not create the required reward session"};
+DICT["Реклама не была просмотрена полностью"]={uk:"Рекламу не було переглянуто повністю",en:"The ad was not watched to completion"};
+DICT["Срок подтверждения рекламы истёк. Награда не начислена."]={uk:"Термін підтвердження реклами минув. Нагороду не нараховано.",en:"Ad confirmation expired. No reward was granted."};
+DICT["AdsGram ещё не подтвердил просмотр серверу. Награда пока не начислена."]={uk:"AdsGram ще не підтвердив перегляд серверу. Нагороду поки не нараховано.",en:"AdsGram has not yet confirmed the view to the server. No reward has been granted."};
+DICT["Тип подтверждённой награды не совпадает с действием"]={uk:"Тип підтвердженої нагороди не відповідає дії",en:"The confirmed reward type does not match the action"};
+DICT["Активный VIP"]={uk:"Активний VIP",en:"Active VIP"};
+DICT["Нет авторизации Telegram"]={uk:"Немає авторизації Telegram",en:"Telegram authorization is missing"};
+DICT["Завершение уровня…"]={uk:"Завершення рівня…",en:"Level completion…"};
+DICT["Монеты: от # до #"]={uk:"Монети: від # до #",en:"Coins: # to #"};
+DICT["Сундуков на складе: # из #"]={uk:"Скринь на складі: # з #",en:"Chests in storage: # of #"};
+DICT["Ждут свободного слота: #"]={uk:"Чекають на вільний слот: #",en:"Waiting for a free slot: #"};
+DICT["Сундук добавлен на ваш склад (#/#)"]={uk:"Скриню додано на ваш склад (#/#)",en:"Chest added to your storage (#/#)"};
+DICT["Ячейки: # из #"]={uk:"Комірки: # з #",en:"Slots: # of #"};
+DICT["До открытия: #:#:#"]={uk:"До відкриття: #:#:#",en:"Opens in: #:#:#"};
+DICT["Купить ячейку · # монет"]={uk:"Купити комірку · # монет",en:"Buy a slot · # coins"};
+DICT["VIP: время открытия сундуков сокращено на 50%."]={uk:"VIP: час відкриття скринь скорочено на 50%.",en:"VIP: chest opening time is reduced by 50%."};
+DICT["VIP · реклама отключена"]={uk:"VIP · рекламу вимкнено",en:"VIP · ads disabled"};
+DICT["Подсказка, отмена, колба, баночка и микс"]={uk:"Підказка, скасування, колба, баночка та мікс",en:"Hint, undo, flask, jar and mix"};
+DICT["Перейти к игре"]={uk:"Перейти до гри",en:"Go to game"};
+DICT["Сундук сгорел: свободных ячеек нет."]={uk:"Скриня згоріла: немає вільних комірок.",en:"Chest burned: no free slots available."};
+DICT["Нажмите на сундук, чтобы начать открытие. Открывается по одному."]={uk:"Натисніть на скриню, щоб почати відкриття. Відкривається по одній.",en:"Tap a chest to start opening it. One at a time."};
+DICT["Пройдите уровень, и здесь появится рекорд."]={uk:"Пройдіть рівень, і тут з’явиться рекорд.",en:"Complete a level to see your record here."};
+DICT["Не удалось загрузить сундуки. Попробуйте немного позже."]={uk:"Не вдалося завантажити скрині. Спробуйте трохи пізніше.",en:"Could not load chests. Please try again later."};
 function localizeNode(n){
  const p=n.parentElement;if(!p||p.tagName==='SCRIPT'||p.tagName==='STYLE'||p.closest('[data-i18n]'))return;
  if(n.nodeValue!==n._out)n._ru=n.nodeValue;
@@ -2114,9 +2229,9 @@ function showChestReward(reward,chestType='wood'){
  if(art)art.src=chestImage(type);
  items.textContent='';
  const coin=el('div','',items,'chest-reward-item coin');
- coin.innerHTML='<span class="chest-reward-icon">'+AQUA_COIN_ICON+'</span><span class="chest-reward-name">Aqua Coins</span><b>+'+safeCoins.toLocaleString('ru-RU')+'</b>';
+ coin.innerHTML='<span class="chest-reward-icon">'+AQUA_COIN_ICON+'</span><span class="chest-reward-name">Aqua Coins</span><b>+'+safeCoins.toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU')+'</b>';
  const star=el('div','',items,'chest-reward-item stars');
- star.innerHTML='<span class="chest-reward-icon">'+TELEGRAM_STARS_ICON+'</span><span class="chest-reward-name">Telegram Stars</span><b>+'+safeStars.toLocaleString('ru-RU')+'</b>';
+ star.innerHTML='<span class="chest-reward-icon">'+TELEGRAM_STARS_ICON+'</span><span class="chest-reward-name">Telegram Stars</span><b>+'+safeStars.toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU')+'</b>';
  wrap.style.display='flex';
 }
 $('chestRewardClose').onclick=()=>{$('chestReward').style.display='none'};
