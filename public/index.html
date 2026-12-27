@@ -264,6 +264,9 @@ body{padding-bottom:0}
 #bottleField .aqBottleVisual,#bottleField .aqBottleVisual.isShort{width:var(--bw,62px);height:auto;max-width:none;max-height:none}
 #bottleField .aqBottleVisual>svg{display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
 #bottleField,#bottleField .aqBottle{overflow:visible}
+/* Надёжная зона нажатия: SVG и жидкость не перехватывают касания, вся колба — одна кнопка. */
+#bottleField .aqBottle{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+#bottleField .aqBottleVisual,#bottleField .aqBottleVisual *{pointer-events:none!important;user-select:none;-webkit-user-select:none}
 #p-game,#stage,#bottleField{overflow:visible!important}
 #p-game{position:relative;z-index:5!important}
 #actions{gap:9px 8px;padding:2px 0 7px;font-family:Rubik,system-ui,sans-serif}
@@ -1192,18 +1195,40 @@ function select(i){
  sel=i;
  if(i>=0&&V3[i])V3[i].el.classList.add('isSelected');
 }
-field.addEventListener('click',e=>{
- const target=e.target.closest('.aqBottle');if(!target||busy||solved(S.B))return;
- const i=Number(target.dataset.index);$('msg').textContent='';
+function bottleTargetAt(e){
+ const path=typeof e.composedPath==='function'?e.composedPath():[];
+ let target=path.find(node=>node instanceof Element&&node.classList&&node.classList.contains('aqBottle'));
+ if(!target&&e.target instanceof Element)target=e.target.closest('.aqBottle');
+ if(target)return target;
+ const x=Number(e.clientX),y=Number(e.clientY);
+ if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+ let best=null,bestDistance=Infinity;
+ V3.forEach(v=>{
+  const visual=v.el.querySelector('.aqBottleVisual');if(!visual)return;
+  const r=visual.getBoundingClientRect();
+  if(x<r.left-3||x>r.right+3||y<r.top-3||y>r.bottom+3)return;
+  const dx=x-(r.left+r.width/2),dy=y-(r.top+r.height/2),d=dx*dx+dy*dy;
+  if(d<bestDistance){bestDistance=d;best=v.el}
+ });
+ return best;
+}
+function handleBottlePress(e){
+ if(e.type==='click'&&e.detail!==0)return;
+ if(e.type==='pointerup'&&e.button!==undefined&&e.button!==0)return;
+ const target=bottleTargetAt(e);if(!target||busy||solved(S.B))return;
+ const i=Number(target.dataset.index);if(!Number.isInteger(i)||i<0||i>=S.B.length)return;
+ $('msg').textContent='';
  const block=why(S.B,i,S.turn||0);
  if(block){buzz('error');$('msg').textContent=block==='ice'?'Лёд растает через '+(5-(S.turn||0))+' ходов':block==='lock'?'Соберите цвет замка, чтобы открыть колбу':'Соберите один цвет, чтобы открыть штору';return}
  if(sel<0){if(S.B[i].length){buzz('select');select(i)}return}
- const s=sel;select(-1);
- if(s===i)return;
- if(can(S.B[s],S.B[i],cap(i))&&!corkOK(S.B,s,i)){buzz('error');$('msg').textContent=tinyOK(S.B,s,i)?'В эту колбу можно лить только цвет пробки':'Эта порция не помещается в маленькую колбу';return}
- if(can(S.B[s],S.B[i],cap(i))){buzz('medium');animatePour(s,i)}
+ const from=sel;select(-1);
+ if(from===i)return;
+ if(can(S.B[from],S.B[i],cap(i))&&!corkOK(S.B,from,i)){buzz('error');$('msg').textContent=tinyOK(S.B,from,i)?'В эту колбу можно лить только цвет пробки':'Эта порция не помещается в маленькую колбу';return}
+ if(can(S.B[from],S.B[i],cap(i))){buzz('medium');animatePour(from,i)}
  else if(S.B[i].length){buzz('select');select(i)}else buzz('error');
-});
+}
+field.addEventListener('pointerup',handleBottlePress);
+field.addEventListener('click',handleBottlePress);
 /* ---- Интерфейс ---- */
 function hud(){
  $('lvl').textContent='Уровень '+S.level;$('lvl').prepend(['','🔥 ','🏅 '][tier(S.level)]);$('coins').innerHTML=currencyIcon('coin')+' '+Number(S.coins||0).toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU');
