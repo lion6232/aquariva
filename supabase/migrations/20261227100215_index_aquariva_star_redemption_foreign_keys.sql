@@ -1,0 +1,4 @@
+create index if not exists aquariva_star_redemption_gift_request_idx
+ on private.aquariva_star_redemption_ledger(gift_request_id);
+create index if not exists aquariva_star_redemption_player_idx
+ on private.aquariva_star_redemption_ledger(player_id);
