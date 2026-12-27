@@ -1512,7 +1512,7 @@ const pages={
    loading.remove();
    items.forEach((item,index)=>{
     const id='background_'+String(index+1).padStart(2,'0');
-    const price=1000*Math.pow(2,index);
+    const price=600+index*200;
     const owned=(S.serverCosmetics||[]).includes('cosmetic_'+id);
     const selected=S.backgroundId===id;
     const card=el('div','',p,'card premium-background-card');
@@ -1532,7 +1532,7 @@ const pages={
      }catch(error){alert(error.message);choose.disabled=false}
     };
    });
-   el('div','Цена каждого следующего фона вдвое выше предыдущего. Покупка закрепляется за вашим аккаунтом.',p,'card');
+   el('div','Первый фон стоит 600 Aqua Coins. Каждый следующий дороже на 200 монет. Покупка закрепляется за вашим аккаунтом.',p,'card');
   }).catch(error=>{loading.textContent=error.message;});
  },
  ads(p){
