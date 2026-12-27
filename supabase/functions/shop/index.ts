@@ -1,0 +1,90 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+const corsHeaders={ "Access-Control-Allow-Origin":"*", "Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods":"POST, OPTIONS" };
+function response(body:unknown,status=200){return new Response(JSON.stringify(body),{status,headers:{...corsHeaders,"Content-Type":"application/json; charset=utf-8"}});}
+function toHex(bytes:Uint8Array){return [...bytes].map(x=>x.toString(16).padStart(2,"0")).join("");}
+async function hmac(keyBytes:Uint8Array,data:string){const key=await crypto.subtle.importKey("raw",keyBytes,{name:"HMAC",hash:"SHA-256"},false,["sign"]);return new Uint8Array(await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(data)));}
+async function verifyInitData(initData:string,botToken:string):Promise<Record<string,string>|null>{
+ if(!initData||initData.length>8192)return null;
+ const params=new URLSearchParams(initData),hash=params.get("hash")??"";
+ if(!/^[a-f0-9]{64}$/i.test(hash))return null;
+ const authDate=Number(params.get("auth_date")),now=Math.floor(Date.now()/1000);
+ if(!Number.isInteger(authDate)||authDate>now+60||now-authDate>86400)return null;
+ const check=[...params.entries()].filter(([k])=>k!=="hash").sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>k+"="+v).join("\n");
+ const secret=await hmac(new TextEncoder().encode("WebAppData"),botToken);
+ const calculated=toHex(await hmac(secret,check));
+ const a=new TextEncoder().encode(calculated),b=new TextEncoder().encode(hash.toLowerCase());
+ if(a.length!==b.length)return null;let mismatch=0;for(let i=0;i<a.length;i++)mismatch|=a[i]^b[i];
+ return mismatch===0?Object.fromEntries(params.entries()):null;
+}
+Deno.serve(async req=>{
+ if(req.method==="OPTIONS")return new Response("ok",{headers:corsHeaders});
+ if(req.method!=="POST")return response({error:"Method not allowed"},405);
+ const url=Deno.env.get("SUPABASE_URL"),serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),botToken=Deno.env.get("TELEGRAM_BOT_TOKEN");
+ if(!url||!serviceKey||!botToken)return response({error:"Server configuration is incomplete"},500);
+ let body:{initData?:string;action?:string;sku?:string;requestId?:string;level?:number;moves?:unknown;extraTube?:boolean;blockId?:string};
+ try{body=await req.json();}catch{return response({error:"Invalid JSON"},400);}
+ const verified=await verifyInitData(body.initData??"",botToken);
+ if(!verified)return response({error:"Telegram authorization data is invalid or expired"},401);
+ let user:{id?:number};try{user=JSON.parse(verified.user??"null");}catch{return response({error:"Invalid Telegram user"},401);}
+ if(!user||typeof user.id!=="number"||!Number.isSafeInteger(user.id)||user.id<=0)return response({error:"Telegram user ID is missing"},401);
+ const db=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
+ const {data:player,error:playerError}=await db.from("players").select("id").eq("telegram_id",String(user.id)).maybeSingle();
+ if(playerError||!player)return response({error:"Player profile not found"},404);
+ if(body.action==="status"){
+   const [{data:inventory,error:invError},{data:progress,error:progressError}]=await Promise.all([
+     db.rpc("get_aquariva_inventory",{p_player_id:player.id}),
+     db.from("player_progress").select("current_level,best_level,aqua_coins").eq("player_id",player.id).single()
+   ]);
+   const {data:hintStatus,error:hintStatusError}=await db.rpc("get_aquariva_hint_status",{p_player_id:player.id});
+   if(invError||progressError||hintStatusError||!progress)return response({error:"Unable to load shop"},500);
+   return response({ok:true,inventory,progress,hintStatus});
+ }
+ if(body.action==="purchase"){
+   if(typeof body.sku!=="string"||typeof body.requestId!=="string"||!/^[0-9a-f-]{36}$/i.test(body.requestId))return response({error:"Invalid purchase request"},400);
+   const {data,error}=await db.rpc("purchase_aquariva_item",{p_player_id:player.id,p_sku:body.sku,p_request_id:body.requestId});
+   if(error){if(error.message.includes("Insufficient Aqua Coins"))return response({error:"Insufficient Aqua Coins"},409);return response({error:"Purchase failed"},400);}
+   const {data:progress,error:progressError}=await db.from("player_progress").select("current_level,best_level,aqua_coins").eq("player_id",player.id).single();
+   if(progressError||!progress)return response({error:"Unable to refresh balance"},500);
+   return response({ok:true,purchase:data,inventory:data.inventory,progress});
+ }
+ if(body.action==="activate_extra_tube"){
+   const {data,error}=await db.rpc("activate_aquariva_extra_tube",{p_player_id:player.id});
+   if(error){if(error.message.includes("No extra tubes available"))return response({error:"No extra tubes available"},409);if(error.message.includes("already active"))return response({error:"Extra tube is already active"},409);return response({error:"Unable to activate extra tube"},500);}
+   const {data:progress,error:progressError}=await db.from("player_progress").select("current_level,best_level,aqua_coins").eq("player_id",player.id).single();
+   if(progressError||!progress)return response({error:"Unable to refresh progress"},500);
+   return response({ok:true,inventory:data,progress});
+ }
+ if(body.action==="use_small_tube"){
+   const {data:inventory,error}=await db.rpc("consume_aquariva_small_tube",{p_player_id:player.id});
+   if(error){if(error.message.includes("No small tubes available"))return response({error:"No small tubes available"},409);return response({error:"Unable to use small tube"},500);}
+   return response({ok:true,inventory});
+ }
+ if(body.action==="use_hint"){
+   const level=Number(body.level);
+   const {data:progress,error:progressError}=await db.from("player_progress").select("current_level").eq("player_id",player.id).single();
+   if(progressError||!progress)return response({error:"Player progress not found"},404);
+   if(level!==Number(progress.current_level))return response({error:"Level is not current"},409);
+   const {data:inventory,error}=await db.rpc("consume_aquariva_hint",{p_player_id:player.id});
+   if(error){if(error.message.includes("No hints available"))return response({error:"No hints available"},409);return response({error:"Unable to use hint"},500);}
+   return response({ok:true,inventory});
+ }
+ if(body.action==="claim_ad_hint"){
+   if(typeof body.requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId)||body.blockId!=="68114")return response({error:"Invalid rewarded ad claim"},400);
+   const {data:claim,error}=await db.rpc("claim_aquariva_ad_hint",{p_player_id:player.id,p_request_id:body.requestId,p_block_id:body.blockId});
+   if(error){if(error.message.includes("Daily rewarded hint limit reached"))return response({error:"На сегодня доступны только 3 рекламные подсказки"},409);return response({error:"Не удалось начислить подсказку"},400);}
+   const {data:hintStatus}=await db.rpc("get_aquariva_hint_status",{p_player_id:player.id});
+   return response({ok:true,inventory:{hints:claim.hints},claim,hintStatus});
+ }
+ if(body.action==="claim_daily_hint"){
+   const {data:claim,error}=await db.rpc("claim_aquariva_daily_hint",{p_player_id:player.id});
+   if(error){if(error.message.includes("Daily free hint is disabled"))return response({error:"Бесплатная подсказка отключена"},409);return response({error:"Не удалось получить ежедневную подсказку"},400);}
+   const {data:hintStatus}=await db.rpc("get_aquariva_hint_status",{p_player_id:player.id});
+   return response({ok:true,inventory:claim,hintStatus});
+ }
+ if(body.action==="hint_status"){
+   const {data:hintStatus,error}=await db.rpc("get_aquariva_hint_status",{p_player_id:player.id});
+   if(error)return response({error:"Unable to load hint status"},500);
+   return response({ok:true,hintStatus});
+ }
+ return response({error:"Unknown shop action"},400);
+});

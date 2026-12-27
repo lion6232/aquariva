@@ -1061,14 +1061,35 @@ function item(p,list,key,id,label,page){ // выбрать или купить �
  row(p,label,S[key]===id?'Выбран':own?'Выбрать':'Купить за 150 монет',
   async()=>{if(own){use();save();show(page);return}try{if(serverRequired)await serverCosmetic(cosmeticId);else await buy(150,()=>S[list].push(id),page);if(!S[list].includes(id))S[list].push(id);use();save();show(page)}catch(e){alert(e.message)}},S[key]===id||(!own&&S.coins<150));
 }
-const AD_BLOCK_ID=''; // реклама за награду (Block ID из Adsgram)
-const AD_INTER_ID=''; // реклама между уровнями, каждые 4 уровня
-if(AD_BLOCK_ID||AD_INTER_ID){const sc=document.createElement('script');sc.src='https://sad.adsgram.ai/js/sad.min.js';document.head.append(sc)}
-let ad;
-function watchAd(reward){
- if(!window.Adsgram)return;
- ad=ad||Adsgram.init({blockId:AD_BLOCK_ID});
- ad.show().then(()=>{reward();save();hud();show('ads')}).catch(()=>{});
+const AD_BLOCK_ID='68114'; // AdsGram Rewarded block
+const AD_INTER_ID='';
+let ad,adsgramLoadPromise,adBusy=false;
+function ensureAdsgram(){
+ if(window.Adsgram)return Promise.resolve();
+ if(!adsgramLoadPromise)adsgramLoadPromise=new Promise((resolve,reject)=>{
+  let script=document.querySelector('script[data-adsgram-sdk]');
+  const isNew=!script;
+  if(!script){script=document.createElement('script');script.src='https://sad.adsgram.ai/js/sad.min.js';script.dataset.adsgramSdk='1'}
+  script.addEventListener('load',()=>window.Adsgram?resolve():reject(new Error('AdsGram SDK не загрузился')), {once:true});
+  script.addEventListener('error',()=>reject(new Error('Не удалось загрузить AdsGram SDK')), {once:true});
+  if(window.Adsgram)resolve();else if(isNew)document.head.append(script);
+ });
+ return adsgramLoadPromise;
+}
+async function watchAd(){
+ if(adBusy)throw new Error('Дождитесь завершения текущего рекламного показа');
+ if(!serverRequired||!tg||!tg.initData)throw new Error('Откройте игру через Telegram для получения награды');
+ adBusy=true;
+ try{
+  await ensureAdsgram();
+  ad=ad||window.Adsgram.init({blockId:AD_BLOCK_ID});
+  const result=await ad.show();
+  if(!result||result.done!==true||result.error)throw new Error('Реклама не была просмотрена полностью');
+  const claim=await serverCall('shop',{initData:tg.initData,action:'claim_ad_hint',requestId:requestId(),blockId:AD_BLOCK_ID});
+  S.hints=Number(claim.inventory?.hints??S.hints);
+  S.hintStatus=claim.hintStatus||S.hintStatus;
+  save();hud();show('ads');
+ }finally{adBusy=false}
 }
 
 function requestId(){return crypto.randomUUID?crypto.randomUUID(): 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)})}
@@ -1077,7 +1098,7 @@ async function syncShop(){
  if(!serverRequired||!serverReady)return;
  const d=await serverCall('shop',{initData:tg.initData,action:'status'});
  S.hints=Number(d.inventory?.hints)||0;S.flasks=Number(d.inventory?.extra_tubes)||0;S.tiny=Number(d.inventory?.small_tubes)||0;
- S.coins=Number(d.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;S.serverInventory=d.inventory;save();hud();
+ S.coins=Number(d.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;S.serverInventory=d.inventory;S.hints=Number(d.inventory?.hints)||0;S.hintStatus=d.hintStatus||S.hintStatus;save();hud();
 }
 async function syncEconomy(){
  if(!serverRequired||!serverReady)return;
@@ -1167,9 +1188,16 @@ const pages={
  ads(p){
   el('h2','Награды за рекламу',p);
   row(p,'Вернуться в магазин','Назад',()=>show('shop'));
-  if(!AD_BLOCK_ID)row(p,'Реклама пока не подключена.');
-  [['+30 монет',()=>S.coins+=30],['1 подсказка',()=>S.hints++],['1 большая колба',()=>S.flasks++],['1 маленькая баночка',()=>S.tiny++]]
-   .forEach(([t,f])=>row(p,t,'Смотреть',()=>watchAd(f),!AD_BLOCK_ID));
+  const status=S.hintStatus||{},used=Number(status.daily_ad_claims)||0,limit=Number(status.daily_ad_limit)||3;
+  row(p,'Бесплатная подсказка дня',status.daily_free_claimed?'Уже получена':'Получить',async()=>{
+   try{const d=await serverCall('shop',{initData:tg.initData,action:'claim_daily_hint'});
+    S.hints=Number(d.inventory?.hints??S.hints);S.hintStatus=d.hintStatus||S.hintStatus;save();hud();show('ads');
+   }catch(e){alert(e.message||'Не удалось получить подсказку')}
+  },!!status.daily_free_claimed||!serverReady);
+  row(p,'Рекламные подсказки сегодня: '+used+' из '+limit);
+  row(p,'1 подсказка за полный просмотр Rewarded-рекламы','Смотреть',async()=>{
+   try{await watchAd()}catch(e){alert(e.message||'Реклама недоступна')}
+  },!serverReady||used>=limit);
  },
  store(p,got){
   el('h2','Склад сундуков',p);
