@@ -1250,10 +1250,53 @@ function hud(){
  action('mix','🌀',tr('Микс 40').replace(/\s*40$/,''),'▶ реклама',off);
  action('restart','⟲',tr('Заново'),'',busy);
 }
+function setGameText(node,russianText){
+ if(!node)return;
+ node.textContent=russianText;
+ localize(node);
+}
+async function retryLevelSave(){
+ if(busy||S.serverCompleting)return;
+ const button=$('next'),status=$('win').querySelector('p');
+ if(!serverRequired||!tg||!tg.initData){
+  setGameText(status,'Не удалось сохранить уровень. Проверьте соединение и попробуйте ещё раз.');
+  setGameText(button,'Повторить');button.disabled=false;button.onclick=retryLevelSave;return;
+ }
+ S.serverCompleting=true;busy=true;button.disabled=true;
+ setGameText(button,'Завершаем уровень…');setGameText(status,'Завершаем уровень…');setGameText($('msg'),'');
+ try{
+  if(!serverReady){
+   const auth=await serverCall('telegram-auth',{initData:tg.initData,legacy:{level:S.level,coins:S.coins}});
+   serverReady=true;serverError='';
+   S.serverPlayer=auth.player||S.serverPlayer||null;
+  }
+  const result=await serverCall('aqua-game',{
+   initData:tg.initData,level:S.level,engineVersion:S.engineVersion||2,
+   moves:S.serverMoves||[],extraTubes:S.serverExtraTubes||[],initialBoard:S.initialBoard||null
+  });
+  if(!result||!result.progress)throw new Error('Сервер не вернул сохранённый прогресс');
+  const serverBalance=Number(result.progress.aqua_coins)||0;
+  const localDelta=Number(S.coins||0)-Number(S.serverBalanceBase??S.coins??0);
+  S.serverBalanceBase=serverBalance;S.coins=Math.max(0,serverBalance+localDelta);
+  S.serverProgress=result.progress;S.serverCompleted=true;
+  showLevelWin(Number(result.reward)||0,false);
+  if(result.chestDrop){const d=result.chestDrop;await syncEconomy();showChestDrop(d);}
+  setGameText($('msg'),'');
+  button.disabled=false;setGameText(button,'Следующий уровень');button.onclick=nextLevel;
+ }catch(error){
+  serverReady=!!serverReady;
+  serverError=String(error&&error.message||error);
+  setGameText($('msg'),'Не удалось сохранить уровень. Проверьте соединение и попробуйте ещё раз.');
+  setGameText(status,'Уровень пока не сохранён');
+  button.disabled=false;setGameText(button,'Повторить');button.onclick=retryLevelSave;
+ }finally{
+  busy=false;S.serverCompleting=false;hud();save();
+ }
+}
 function showLevelWin(prize,addCoins){
  buzz('success');
  if(addCoins)S.coins+=prize;
- S.wins++;$('win').querySelector('p').textContent='+'+prize+' монет';
+ S.wins++;setGameText($('win').querySelector('h2'),'Уровень пройден');setGameText($('win').querySelector('p'),'+'+prize+' монет');
  if(!serverRequired&&S.wins>=S.next&&total()<limit()){
   const first=!S.gotFirst,r=Math.random(),t=!S.gotFirst?0:r<.7?0:r<.95?1:2;
   S.queue.push(t);fill();S.gotFirst=true;S.next=S.wins+6+Math.floor(Math.random()*5);
@@ -1276,7 +1319,7 @@ async function check(){
  $('win').querySelector('p').textContent=serverRequired?'Завершаем уровень…':'+'+prize+' монет';
  $('next').textContent='Подождите…';$('next').disabled=true;
  if(serverRequired){
-  if(!serverReady){$('next').disabled=false;$('msg').textContent='Не удалось сохранить уровень. Проверьте соединение и попробуйте ещё раз.';$('win').querySelector('p').textContent='Уровень пока не сохранён';$('win').style.display='block';$('next').disabled=false;$('next').textContent='Повторить';$('next').onclick=()=>check();return}
+  if(!serverReady){setGameText($('msg'),'Не удалось сохранить уровень. Проверьте соединение и попробуйте ещё раз.');setGameText($('win').querySelector('h2'),'Уровень пройден');setGameText($('win').querySelector('p'),'Уровень пока не сохранён');$('win').style.display='block';$('next').disabled=false;setGameText($('next'),'Повторить');$('next').onclick=retryLevelSave;return}
   if(!S.serverTrackable){$('next').disabled=false;$('msg').textContent='Этот уровень не будет сохранён. Следующий уровень сохранится автоматически.';$('win').querySelector('p').textContent='Уровень пройден';$('win').style.display='block';$('next').textContent='Следующий уровень';$('next').onclick=nextLevel;return}
   S.serverCompleting=true;busy=true;hud();
   try{
@@ -1290,10 +1333,10 @@ async function check(){
    $('next').disabled=false;$('next').textContent='Следующий уровень';$('next').onclick=nextLevel;
   }catch(error){
    serverError=String(error&&error.message||error);
-   $('msg').textContent='Не удалось сохранить уровень. Попробуйте ещё раз.';
-   // Keep the win dialog open and expose the actual server response, not a generic failure.
-   $('win').querySelector('p').textContent='Уровень пока не сохранён';
-   $('win').style.display='block';$('next').disabled=false;$('next').textContent='Повторить';$('next').onclick=()=>check();
+   setGameText($('msg'),'Не удалось сохранить уровень. Проверьте соединение и попробуйте ещё раз.');
+   setGameText($('win').querySelector('h2'),'Уровень пройден');
+   setGameText($('win').querySelector('p'),'Уровень пока не сохранён');
+   $('win').style.display='block';$('next').disabled=false;setGameText($('next'),'Повторить');$('next').onclick=retryLevelSave;
   }finally{busy=false;S.serverCompleting=false;hud();save()}
   return;
  }
