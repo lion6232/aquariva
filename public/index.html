@@ -642,6 +642,24 @@ async function serverCall(name,body){
  if(!response.ok||data.error)throw new Error(data.error||('HTTP '+response.status));
  return data;
 }
+async function buyVip(sku){
+ if(!tg||!tg.initData||!tg.openInvoice){alert('Оплата VIP доступна только внутри Telegram.');return}
+ try{
+  const invoice=await serverCall('vip-payments',{action:'create_invoice',sku,initData:tg.initData});
+  tg.openInvoice(invoice.invoiceUrl,async status=>{
+   if(status==='paid'){
+    let result=null;
+    for(let i=0;i<12;i++){
+     try{result=await serverCall('vip-payments',{action:'vip_status',orderId:invoice.orderId,initData:tg.initData});if(result.status==='paid')break}catch(e){}
+     await new Promise(resolve=>setTimeout(resolve,750));
+    }
+    alert(result&&result.status==='paid'?'Оплата прошла! VIP активирован до '+new Date(result.vipExpiresAt).toLocaleString('ru-RU'):'Платёж принят Telegram. Активация VIP обрабатывается, обнови кабинет чуть позже.');
+    show('shop');
+   }else if(status==='cancelled')alert('Покупка отменена.');
+   else if(status==='failed')alert('Telegram не смог завершить оплату. Попробуй ещё раз.');
+  });
+ }catch(e){alert('Не удалось создать счёт VIP: '+e.message)}
+}
 const REF_BONUS=50; // должно совпадать с текстом для игрока
 let S={level:1,coins:100,capacity:6,engineVersion:0,solution:[],initialBoard:null,B:null,hist:[],serverMoves:[],serverExtraTubes:[],serverTrackingVersion:1,serverTrackable:true,serverCompleted:false,serverBalanceBase:100,extra:false,hints:0,flasks:0,M:{},turn:0,tiny:0,chests:0,queue:[],next:4,gotFirst:false,box:null,slots:2,open:null,themes:['lagoon'],skins:['ice'],skin:'ice',avatars:[],avatar:'',intro:false,theme:'lagoon',vibro:true,wins:0,moves:0,best:{}};
 let storedState=null;
@@ -1256,8 +1274,8 @@ const pages={
  game(){fit()},
  shop(p){
   el('h2','Предметы и усиления',p);
-  const vip30=el('div','',p,'card');el('strong','VIP на 30 дней',vip30);el('span','100 Telegram Stars ⭐',vip30);
-  const vip7=el('div','',p,'card');el('strong','VIP на 7 дней',vip7);el('span','30 Telegram Stars ⭐',vip7);
+  const vip30=el('div','',p,'card');el('strong','VIP на 30 дней',vip30);el('span','100 Telegram Stars ⭐',vip30);vip30.style.cursor='pointer';vip30.setAttribute('role','button');vip30.onclick=()=>buyVip('vip_30d');
+  const vip7=el('div','',p,'card');el('strong','VIP на 7 дней',vip7);el('span','30 Telegram Stars ⭐',vip7);vip7.style.cursor='pointer';vip7.setAttribute('role','button');vip7.onclick=()=>buyVip('vip_7d');
   el('h2','Оформление',p);
   row(p,'Фоны игры','Открыть',()=>show('themes'));
   row(p,'Фоны колб','Открыть',()=>show('skins'));
