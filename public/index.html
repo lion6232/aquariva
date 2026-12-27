@@ -615,7 +615,10 @@ body:has(#p-shop.on,#p-store.on,#p-themes.on,#p-skins.on,#p-avatars.on,#p-ads.on
 <script src="/assets/reference-levels-flat.js"></script>
 <script>
 const $=id=>document.getElementById(id),tg=window.Telegram&&Telegram.WebApp;
-if(tg){tg.ready();tg.expand();
+if(tg){tg.ready();
+ /* Фиксируем ориентацию Mini App при запуске (Telegram Bot API 8.0+). */
+ if(tg.isVersionAtLeast&&tg.isVersionAtLeast('8.0')&&tg.lockOrientation)tg.lockOrientation();
+ tg.expand();
  /* свайп вниз не сворачивает и не закрывает игру (Telegram 7.7+) */
  if(tg.isVersionAtLeast&&tg.isVersionAtLeast('7.7')&&tg.disableVerticalSwipes)tg.disableVerticalSwipes();
  /* без шапки Telegram: полный экран (Telegram 8.0+, только телефоны) */
