@@ -155,9 +155,37 @@ function createLegacyAquaLevel(level: number): { board: Board; mechanics: Mechan
   throw new Error("Unable to generate a solvable legacy AquaRiva level");
 }
 
-function verifyAquaLevelWithGenerator(level: number, rawMoves: unknown, rawExtras: unknown, generated: {board:Board;mechanics:Mechanics;capacity:number;colorCount:number}) {
+function verifyAquaLevelWithGenerator(level: number, rawMoves: unknown, rawExtras: unknown, generated: {board:Board;mechanics:Mechanics;capacity:number;colorCount:number}, rawInitialBoard?: unknown) {
   if (!Number.isInteger(level) || level < 1 || level > 10000 || !Array.isArray(rawMoves) || rawMoves.length < 1 || rawMoves.length > 1000 || !Array.isArray(rawExtras) || rawExtras.length > 3) return null;
-  const board=generated.board, m=generated.mechanics, levelCapacity=generated.capacity, colorLimit=generated.colorCount;
+  let board=generated.board, m=generated.mechanics, levelCapacity=generated.capacity, colorLimit=generated.colorCount;
+  if (rawInitialBoard !== undefined && rawInitialBoard !== null) {
+    if (!Array.isArray(rawInitialBoard) || rawInitialBoard.length !== generated.board.length) return null;
+    const candidate = rawInitialBoard as unknown[];
+    const normalized: Board = [];
+    for (let i=0;i<candidate.length;i++) {
+      const tube=candidate[i];
+      if (!Array.isArray(tube) || tube.length>levelCapacity) return null;
+      const values=tube.map(Number);
+      if(values.some(color=>!Number.isInteger(color)||color<0||color>=colorLimit)) return null;
+      normalized.push(values);
+    }
+    const exact=JSON.stringify(normalized)===JSON.stringify(generated.board);
+    if(!exact){
+      // Recover a saved in-progress board created by an earlier V2 client build.
+      // Require the exact level's capacity/color inventory and a genuinely mixed,
+      // unsolved starting board; the submitted move sequence is still replayed below.
+      if(Number(level)>=2597 || Number(level)<1 || generated.mechanics.curtain!==undefined ||
+         generated.mechanics.ice!==undefined || generated.mechanics.lock!==undefined ||
+         generated.mechanics.cork!==undefined || generated.mechanics.tiny!==undefined) return null;
+      const counts=new Array(colorLimit).fill(0);
+      for(const tube of normalized) for(const color of tube) counts[color]++;
+      if(counts.some(count=>count!==levelCapacity) ||
+         normalized.filter(tube=>tube.length===0).length<2 ||
+         normalized.filter(tube=>tube.length>0 && new Set(tube).size>1).length<2 ||
+         solved(normalized,levelCapacity)) return null;
+      board=normalized;
+    }
+  }
   const extras=new Map<number,number>();
   for(let i=0;i<rawExtras.length;i++){
     const x=rawExtras[i] as Record<string,unknown>;
@@ -191,12 +219,12 @@ function verifyAquaLevelWithGenerator(level: number, rawMoves: unknown, rawExtra
   }
   return solved(board,levelCapacity) ? { moveCount: rawMoves.filter(raw=>(raw as Record<string,unknown>)?.type!=="mix").length } : null;
 }
-function verifyAquaLevel(level:number,rawMoves:unknown,rawExtras:unknown,engineVersion=1){
+function verifyAquaLevel(level:number,rawMoves:unknown,rawExtras:unknown,engineVersion=1,initialBoard?:unknown){
  const preferred=Number(engineVersion)>=2?createAquaLevelV2:createLegacyAquaLevel;
  const alternate=Number(engineVersion)>=2?createLegacyAquaLevel:createAquaLevelV2;
  for(const generate of [preferred,alternate]){
   try{
-   const result=verifyAquaLevelWithGenerator(level,rawMoves,rawExtras,generate(level));
+   const result=verifyAquaLevelWithGenerator(level,rawMoves,rawExtras,generate(level),initialBoard);
    if(result)return result;
   }catch(error){console.warn("AquaRiva completion verifier candidate rejected",String(error));}
  }
@@ -208,13 +236,13 @@ Deno.serve(async req => {
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   const url=Deno.env.get("SUPABASE_URL"), serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), botToken=Deno.env.get("TELEGRAM_BOT_TOKEN");
   if(!url||!serviceKey||!botToken)return reply({error:"Server configuration is incomplete"},500);
-  let body:{initData?:string;level?:number;moves?:unknown;extraTubes?:unknown};
+  let body:{initData?:string;level?:number;moves?:unknown;extraTubes?:unknown;initialBoard?:unknown};
   try{body=await req.json();}catch{return reply({error:"Invalid JSON body"},400);}
   const verified=await verifyInitData(body.initData??"",botToken);
   if(!verified)return reply({error:"Telegram authorization data is invalid or expired"},401);
   let user:{id?:number};try{user=JSON.parse(verified.user??"null");}catch{return reply({error:"Invalid Telegram user"},401);}
   if(!user||typeof user.id!=="number"||!Number.isSafeInteger(user.id)||user.id<=0)return reply({error:"Telegram user ID is missing"},401);
-  const validation=verifyAquaLevel(Number(body.level),body.moves,body.extraTubes??[],body.engineVersion);
+  const validation=verifyAquaLevel(Number(body.level),body.moves,body.extraTubes??[],body.engineVersion,body.initialBoard);
   if(!validation)return reply({error:"Level completion could not be verified"},400);
   const db=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:player,error:playerError}=await db.from("players").select("id").eq("telegram_id",String(user.id)).maybeSingle();

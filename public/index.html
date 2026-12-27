@@ -1113,7 +1113,7 @@ async function check(){
   if(!S.serverTrackable){$('next').disabled=false;$('msg').textContent='Этот уровень начат до включения синхронизации. Завершите его локально; следующий уровень уже будет сохраняться на сервер.';$('win').querySelector('p').textContent='Прогресс этого уровня не синхронизирован';$('win').style.display='block';$('next').textContent='Следующий уровень';$('next').onclick=nextLevel;return}
   S.serverCompleting=true;busy=true;hud();
   try{
-   const result=await serverCall('aqua-game',{initData:tg.initData,level:S.level,engineVersion:S.engineVersion||2,moves:S.serverMoves||[],extraTubes:S.serverExtraTubes||[]});
+   const result=await serverCall('aqua-game',{initData:tg.initData,level:S.level,engineVersion:S.engineVersion||2,moves:S.serverMoves||[],extraTubes:S.serverExtraTubes||[],initialBoard:S.initialBoard||null});
    const serverBalance=Number(result.progress.aqua_coins)||0;
    const localDelta=Number(S.coins||0)-Number(S.serverBalanceBase??S.coins??0);
    S.serverBalanceBase=serverBalance;S.coins=Math.max(0,serverBalance+localDelta);
