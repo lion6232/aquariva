@@ -1253,6 +1253,8 @@ const pages={
  game(){fit()},
  shop(p){
   el('h2','Предметы и усиления',p);
+  const vip30=el('div','',p,'card');el('strong','VIP на 30 дней',vip30);el('span','100 Telegram Stars ⭐',vip30);
+  const vip7=el('div','',p,'card');el('strong','VIP на 7 дней',vip7);el('span','30 Telegram Stars ⭐',vip7);
   el('h2','Оформление',p);
   row(p,'Фоны игры','Открыть',()=>show('themes'));
   row(p,'Фоны колб','Открыть',()=>show('skins'));
