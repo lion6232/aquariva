@@ -127,34 +127,19 @@ Deno.serve(async (request: Request) => {
   }
 
   if (body.action === "reset_progress") {
-    // Reset game progression only. Keep wallets, paid purchases, inventory, VIP,
-    // daily/mission reward ledgers and chest counters intact to prevent reward farming.
-    const { error: sessionsError } = await supabase
-      .from("game_sessions").delete().eq("player_id", player.id);
-    if (sessionsError) {
-      console.error("Game session reset failed:", sessionsError.message);
-      return response({ error: "Unable to reset active game sessions" }, 500);
+    const { data: resetResult, error: resetError } = await supabase
+      .rpc("reset_aquariva_progress", { p_player_id: player.id });
+
+    if (resetError || !resetResult?.reset || !resetResult?.progress) {
+      console.error("Full player progress reset failed:", resetError?.message ?? "Invalid reset result");
+      return response({ error: "Unable to reset complete player progress" }, 500);
     }
 
-    const { error: completionsError } = await supabase
-      .from("level_completions").delete().eq("player_id", player.id);
-    if (completionsError) {
-      console.error("Level history reset failed:", completionsError.message);
-      return response({ error: "Unable to reset level history" }, 500);
-    }
-
-    const { data: resetProgress, error: resetError } = await supabase
-      .from("player_progress")
-      .update({ current_level: 1, best_level: 0, updated_at: new Date().toISOString() })
-      .eq("player_id", player.id)
-      .select("current_level,best_level,aqua_coins")
-      .single();
-    if (resetError || !resetProgress) {
-      console.error("Player progress reset failed:", resetError?.message ?? "No progress returned");
-      return response({ error: "Unable to reset player progress" }, 500);
-    }
-
-    return response({ player, progress: resetProgress, reset: true });
+    return response({
+      player,
+      progress: resetResult.progress,
+      reset: true,
+    });
   }
 
   if (!existingPlayer) {
