@@ -570,6 +570,13 @@ body.h2:not(#_){background-image:linear-gradient(180deg,rgba(1,20,42,.12),rgba(1
 body.h3:not(#_){background-image:linear-gradient(180deg,rgba(1,20,42,.12),rgba(1,15,35,.52)),url('/assets/tab-backgrounds/bg_shop.webp')!important}
 .page:not(#p-home):not(#p-game){margin-top:8px;padding:8px 2px 18px;-webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 20px),transparent)}
 .card{background:rgba(4,30,60,.45);border:0;box-shadow:inset 0 1px 0 rgba(170,235,255,.18)}
+
+/* Premium background shop cards */
+.premium-background-card{display:flex;flex-direction:column;gap:10px;padding:14px!important}
+.premium-background-preview{display:block;width:100%;height:116px;object-fit:cover;object-position:center;border-radius:14px;border:1px solid #7bdfff88;box-shadow:0 4px 14px #0007;transition:height .18s ease}
+.premium-background-preview.is-expanded{height:min(62vh,560px);object-fit:contain;background:#031a33}
+.premium-background-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.premium-background-actions button{min-width:0;min-height:44px;padding:8px 5px;font-size:13px}
 /* Pending chest decision UI */
 .pending-chest-card{align-items:center;justify-content:flex-start;flex-wrap:wrap;border:1px solid #ffd66b88;background:linear-gradient(135deg,#123f68ee,#082743ee)}
 .pending-chest-card .drop-chest-image{width:104px;height:94px;flex:0 0 104px}
@@ -757,7 +764,7 @@ async function buyVip(sku,card){
  }catch(e){reset();alert('Не удалось создать счёт VIP: '+e.message)}
 }
 const REF_BONUS=50; // должно совпадать с текстом для игрока
-let S={level:1,coins:100,capacity:6,engineVersion:0,solution:[],initialBoard:null,B:null,hist:[],serverMoves:[],serverExtraTubes:[],serverTrackingVersion:1,serverTrackable:true,serverCompleted:false,serverBalanceBase:100,extra:false,hints:0,flasks:0,M:{},turn:0,tiny:0,chests:0,queue:[],next:4,gotFirst:false,box:null,slots:2,open:null,themes:['lagoon'],skins:['ice'],skin:'ice',avatars:[],avatar:'',intro:false,theme:'lagoon',vibro:true,wins:0,moves:0,best:{},vipActive:false,vipExpiresAt:null};
+let S={level:1,coins:100,capacity:6,engineVersion:0,solution:[],initialBoard:null,B:null,hist:[],serverMoves:[],serverExtraTubes:[],serverTrackingVersion:1,serverTrackable:true,serverCompleted:false,serverBalanceBase:100,extra:false,hints:0,flasks:0,M:{},turn:0,tiny:0,chests:0,queue:[],next:4,gotFirst:false,box:null,slots:2,open:null,themes:['lagoon'],backgroundId:null,skins:['ice'],skin:'ice',avatars:[],avatar:'',intro:false,theme:'lagoon',vibro:true,wins:0,moves:0,best:{},vipActive:false,vipExpiresAt:null};
 let storedState=null;
 try{storedState=JSON.parse(localStorage.getItem(KEY))||null;if(storedState)Object.assign(S,storedState)}catch(e){}
 S.serverTrackable=!!(storedState&&storedState.serverTrackingVersion===1&&Array.isArray(storedState.serverMoves)&&Array.isArray(storedState.serverExtraTubes));
@@ -1315,7 +1322,7 @@ $('hint').onclick=async()=>{
 const THEMES={lagoon:['Лагуна','#17606b','#082a3a'],sunset:['Закат','#8a3f68','#2b1744'],forest:['Лес','#2f6b3f','#0c2b22']};
 const SKINS={ice:['Лёд',0xbff4ff],gold:['Золото',0xffd36b],rose:['Роза',0xff9ccb],emerald:['Изумруд',0x6dffb0]};
 function renderTelegramAvatar(){const box=$('ava');if(!box)return;box.replaceChildren();const user=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;const photo=user&&typeof user.photo_url==='string'?user.photo_url:'';if(photo){const img=document.createElement('img');img.alt='Фото профиля Telegram';img.referrerPolicy='no-referrer';img.src=photo;img.onerror=()=>{box.textContent=((user.first_name||user.username||'A').trim().charAt(0)||'A').toUpperCase()};box.append(img)}else if(user){const name=[user.first_name,user.last_name].filter(Boolean).join(' ').trim();box.textContent=(name||user.username||'A').charAt(0).toUpperCase()}else box.textContent=''}
-function theme(){const t=THEMES[S.theme]||THEMES.lagoon;const skin=(SKINS[S.skin]||SKINS.ice)[1];document.body.style.setProperty('--aq-glass','#'+skin.toString(16).padStart(6,'0'));renderTelegramAvatar();document.body.style.setProperty('--tint',S.theme==='lagoon'||!THEMES[S.theme]?'linear-gradient(#001a3a29,#000d2599)':`linear-gradient(${t[1]}99,${t[2]}cc)`)}
+function theme(){const t=THEMES[S.theme]||THEMES.lagoon;const skin=(SKINS[S.skin]||SKINS.ice)[1];document.body.style.setProperty('--aq-glass','#'+skin.toString(16).padStart(6,'0'));renderTelegramAvatar();document.body.style.setProperty('--tint',S.theme==='lagoon'||!THEMES[S.theme]?'linear-gradient(#001a3a29,#000d2599)':`linear-gradient(${t[1]}99,${t[2]}cc)`);const bg=(S.backgroundId&&/^background_0[1-8]$/.test(S.backgroundId))?'/assets/premium-backgrounds/'+S.backgroundId+'.webp':'';document.body.style.backgroundImage=bg?`linear-gradient(180deg,rgba(1,20,42,.18),rgba(1,15,35,.52)),url('${bg}')`:''}
 function el(tag,text,parent,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
 function row(page,text,label,fn,off){
  const c=el('div','',page,'card');el('span',text,c);
@@ -1482,13 +1489,36 @@ const pages={
   for(const[k,t]of Object.entries(SKINS))item(p,'skins','skin',k,t[0],'skins');
  },
  themes(p){
-  el('h2','Фоны',p);
+  el('h2','Премиальные фоны игры',p);
   row(p,'Вернуться в магазин','Назад',()=>show('shop'));
-  for(const[k,t]of Object.entries(THEMES)){
-   const own=serverRequired?(S.serverCosmetics||[]).includes('cosmetic_theme_'+k):S.themes.includes(k),use=()=>{S.theme=k;theme()};
-   row(p,'«'+t[0]+'»'+(own?'':' за 150 монет'),S.theme===k?'Выбран':own?'Выбрать':'Купить',
-    async()=>{if(own){use();save();show('themes');return}try{if(serverRequired)await serverCosmetic('theme_'+k);else await buy(150,()=>S.themes.push(k),'themes');if(!S.themes.includes(k))S.themes.push(k);use();save();show('themes')}catch(e){alert(e.message)}},S.theme===k||(!own&&S.coins<150));
-  }
+  const loading=el('div','Загружаю каталог фонов…',p,'card');
+  fetch('/assets/premium-backgrounds/catalog.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('Каталог фонов пока не опубликован');return r.json()}).then(items=>{
+   if(!Array.isArray(items)||items.length!==8)throw new Error('В каталоге должно быть ровно 8 фонов');
+   loading.remove();
+   items.forEach((item,index)=>{
+    const id='background_'+String(index+1).padStart(2,'0');
+    const price=1000*Math.pow(2,index);
+    const owned=(S.serverCosmetics||[]).includes('cosmetic_'+id);
+    const selected=S.backgroundId===id;
+    const card=el('div','',p,'card premium-background-card');
+    el('b',item.name||('Background '+(index+1)),card);
+    const preview=el('img','',card,'premium-background-preview');
+    preview.src=item.src;preview.alt=(item.name||'Premium background')+' preview';preview.loading='lazy';
+    const actions=el('div','',card,'premium-background-actions');
+    const previewButton=el('button','Предпросмотр',actions);
+    previewButton.onclick=()=>{const expanded=preview.classList.toggle('is-expanded');previewButton.textContent=expanded?'Свернуть':'Предпросмотр'};
+    const choose=el('button',selected?'Выбран':owned?'Применить':'Купить · '+price.toLocaleString('ru-RU')+' монет',actions);
+    choose.disabled=selected||(!owned&&S.coins<price)||!serverReady;
+    choose.onclick=async()=>{
+     choose.disabled=true;
+     try{
+      if(!owned)await serverCosmetic(id,price);
+      S.backgroundId=id;theme();save();show('themes');
+     }catch(error){alert(error.message);choose.disabled=false}
+    };
+   });
+   el('div','Цена каждого следующего фона вдвое выше предыдущего. Покупка закрепляется за вашим аккаунтом.',p,'card');
+  }).catch(error=>{loading.textContent=error.message;});
  },
  ads(p){
  el('h2',S.vipActive?'VIP · реклама отключена':'Награды за рекламу',p);

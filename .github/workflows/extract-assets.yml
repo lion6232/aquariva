@@ -16,21 +16,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify archive
-        run: test -f AquaRiva_Premium_Underwater_Assets_v1.zip
+      - name: Verify archives
+        run: |
+          test -f AquaRiva_Premium_Underwater_Assets_v1.zip
+          test -f AquaRiva_Premium_Backgrounds.zip
 
-      - name: Extract archive
+      - name: Extract existing AquaRiva assets
         run: |
           mkdir -p public/assets
           unzip -o AquaRiva_Premium_Underwater_Assets_v1.zip -d public/assets
-          echo "Extracted files:"
-          find public/assets -type f -printf '%P (%s bytes)\n' | sort
+
+      - name: Install eight premium backgrounds and create preview catalog
+        run: python .github/scripts/install-premium-backgrounds.py
 
       - name: Commit extracted assets
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/assets
-          git commit -m "Extract AquaRiva visual assets" || echo "No changes to commit"
+          git commit -m "Add eight premium game backgrounds" || echo "No changes to commit"
           git pull --rebase origin main
           git push

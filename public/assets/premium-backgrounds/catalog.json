@@ -1,0 +1,50 @@
+[
+  {
+    "id": "background_01",
+    "name": "Background 01",
+    "src": "/assets/premium-backgrounds/background_01.webp",
+    "source_name": "background_01.webp"
+  },
+  {
+    "id": "background_02",
+    "name": "Background 02",
+    "src": "/assets/premium-backgrounds/background_02.webp",
+    "source_name": "background_02.webp"
+  },
+  {
+    "id": "background_03",
+    "name": "Background 03",
+    "src": "/assets/premium-backgrounds/background_03.webp",
+    "source_name": "background_03.webp"
+  },
+  {
+    "id": "background_04",
+    "name": "Background 04",
+    "src": "/assets/premium-backgrounds/background_04.webp",
+    "source_name": "background_04.webp"
+  },
+  {
+    "id": "background_05",
+    "name": "Background 05",
+    "src": "/assets/premium-backgrounds/background_05.webp",
+    "source_name": "background_05.webp"
+  },
+  {
+    "id": "background_06",
+    "name": "Background 06",
+    "src": "/assets/premium-backgrounds/background_06.webp",
+    "source_name": "background_06.webp"
+  },
+  {
+    "id": "background_07",
+    "name": "Background 07",
+    "src": "/assets/premium-backgrounds/background_07.webp",
+    "source_name": "background_07.webp"
+  },
+  {
+    "id": "background_08",
+    "name": "Background 08",
+    "src": "/assets/premium-backgrounds/background_08.webp",
+    "source_name": "background_08.webp"
+  }
+]
