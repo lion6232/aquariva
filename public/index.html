@@ -589,6 +589,17 @@ body:has(#p-shop.on,#p-store.on,#p-themes.on,#p-skins.on,#p-avatars.on,#p-ads.on
 /* меньше нагрузки на телефон */
 .page{-webkit-mask-image:none!important;mask-image:none!important}
 #win,#chestReward{backdrop-filter:none}
+
+/* VIP purchase feedback */
+.vip-purchase-card{position:relative;transition:transform .12s ease,filter .12s ease,box-shadow .12s ease;outline:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.vip-purchase-card:active{transform:translateY(3px) scale(.985);filter:brightness(1.28);box-shadow:inset 0 0 0 2px #a7efff,0 1px 0 #021c38!important}
+.vip-purchase-card:focus-visible{outline:2px solid #b8f5ff;outline-offset:3px}
+.vip-purchase-card.is-loading{border-color:#9cecff!important;box-shadow:inset 0 0 0 2px #63dfff,0 0 16px #35bfff88!important;filter:brightness(1.15)}
+.vip-purchase-card.is-loading .vip-price{opacity:.35!important}
+.vip-purchase-card .vip-status{display:none;align-items:center;gap:8px;color:#a9f3ff;font-size:13px;font-weight:800;text-align:right}
+.vip-purchase-card.is-loading .vip-status{display:inline-flex}
+.vip-purchase-card.is-loading .vip-status:before{content:'';width:13px;height:13px;border:2px solid #9cecff55;border-top-color:#baf7ff;border-radius:50%;animation:vipspin .7s linear infinite;flex:none}
+@keyframes vipspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -642,23 +653,33 @@ async function serverCall(name,body){
  if(!response.ok||data.error)throw new Error(data.error||('HTTP '+response.status));
  return data;
 }
-async function buyVip(sku){
+async function buyVip(sku,card){
  if(!tg||!tg.initData||!tg.openInvoice){alert('Оплата VIP доступна только внутри Telegram.');return}
+ if(card?.dataset.busy==='1')return;
+ const statusEl=card?.querySelector('.vip-status');
+ const priceEl=card?.querySelector('.vip-price');
+ const reset=()=>{if(card){card.dataset.busy='0';card.classList.remove('is-loading');card.setAttribute('aria-busy','false');card.removeAttribute('aria-disabled')}if(statusEl)statusEl.textContent='';if(priceEl)priceEl.style.opacity='1'};
+ if(card){card.dataset.busy='1';card.classList.add('is-loading');card.setAttribute('aria-busy','true');card.setAttribute('aria-disabled','true')}
+ if(statusEl)statusEl.textContent='Подготовка оплаты…';
  try{
+  tg.HapticFeedback?.impactOccurred?.('light');
   const invoice=await serverCall('vip-payments',{action:'create_invoice',sku,initData:tg.initData});
+  if(statusEl)statusEl.textContent='Открываем Telegram…';
   tg.openInvoice(invoice.invoiceUrl,async status=>{
+   reset();
    if(status==='paid'){
+    if(statusEl)statusEl.textContent='Проверяем платёж…';
     let result=null;
-    for(let i=0;i<12;i++){
+    for(let i=0;i<10;i++){
      try{result=await serverCall('vip-payments',{action:'vip_status',orderId:invoice.orderId,initData:tg.initData});if(result.status==='paid')break}catch(e){}
-     await new Promise(resolve=>setTimeout(resolve,750));
+     await new Promise(resolve=>setTimeout(resolve,500));
     }
     alert(result&&result.status==='paid'?'Оплата прошла! VIP активирован до '+new Date(result.vipExpiresAt).toLocaleString('ru-RU'):'Платёж принят Telegram. Активация VIP обрабатывается, обнови кабинет чуть позже.');
     show('shop');
    }else if(status==='cancelled')alert('Покупка отменена.');
    else if(status==='failed')alert('Telegram не смог завершить оплату. Попробуй ещё раз.');
   });
- }catch(e){alert('Не удалось создать счёт VIP: '+e.message)}
+ }catch(e){reset();alert('Не удалось создать счёт VIP: '+e.message)}
 }
 const REF_BONUS=50; // должно совпадать с текстом для игрока
 let S={level:1,coins:100,capacity:6,engineVersion:0,solution:[],initialBoard:null,B:null,hist:[],serverMoves:[],serverExtraTubes:[],serverTrackingVersion:1,serverTrackable:true,serverCompleted:false,serverBalanceBase:100,extra:false,hints:0,flasks:0,M:{},turn:0,tiny:0,chests:0,queue:[],next:4,gotFirst:false,box:null,slots:2,open:null,themes:['lagoon'],skins:['ice'],skin:'ice',avatars:[],avatar:'',intro:false,theme:'lagoon',vibro:true,wins:0,moves:0,best:{}};
@@ -1274,8 +1295,8 @@ const pages={
  game(){fit()},
  shop(p){
   el('h2','Предметы и усиления',p);
-  const vip30=el('div','',p,'card');el('strong','VIP на 30 дней',vip30);el('span','100 Telegram Stars ⭐',vip30);vip30.style.cursor='pointer';vip30.setAttribute('role','button');vip30.onclick=()=>buyVip('vip_30d');
-  const vip7=el('div','',p,'card');el('strong','VIP на 7 дней',vip7);el('span','30 Telegram Stars ⭐',vip7);vip7.style.cursor='pointer';vip7.setAttribute('role','button');vip7.onclick=()=>buyVip('vip_7d');
+  const vip30=el('div','',p,'card vip-purchase-card');el('strong','VIP на 30 дней',vip30);const vip30price=el('span','100 Telegram Stars ⭐',vip30);vip30price.className='vip-price';const vip30status=el('span','',vip30);vip30status.className='vip-status';vip30.style.cursor='pointer';vip30.setAttribute('role','button');vip30.setAttribute('tabindex','0');vip30.onclick=()=>buyVip('vip_30d',vip30);vip30.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();buyVip('vip_30d',vip30)}};
+  const vip7=el('div','',p,'card vip-purchase-card');el('strong','VIP на 7 дней',vip7);const vip7price=el('span','30 Telegram Stars ⭐',vip7);vip7price.className='vip-price';const vip7status=el('span','',vip7);vip7status.className='vip-status';vip7.style.cursor='pointer';vip7.setAttribute('role','button');vip7.setAttribute('tabindex','0');vip7.onclick=()=>buyVip('vip_7d',vip7);vip7.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();buyVip('vip_7d',vip7)}};
   el('h2','Оформление',p);
   row(p,'Фоны игры','Открыть',()=>show('themes'));
   row(p,'Фоны колб','Открыть',()=>show('skins'));

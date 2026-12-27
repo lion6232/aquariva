@@ -14,10 +14,16 @@ async function verifyInitData(data:string,token:string){
 }
 async function bot(token,method,body={}){const r=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.description||("Telegram "+method+" failed"));return d.result;}
 async function webhookSecret(token){return hex(await hmac(enc.encode(token),"AquaRiva Telegram Stars webhook v1"));}
+let webhookSetupPromise:Promise<void>|null=null;
 async function ensureWebhook(token,url){
- const info=await bot(token,"getWebhookInfo");
- if(info.url&&info.url!==url)throw new Error("У бота уже настроен другой webhook. Не меняю его автоматически, чтобы не сломать существующую интеграцию.");
- await bot(token,"setWebhook",{url,secret_token:await webhookSecret(token),allowed_updates:["message","pre_checkout_query"],drop_pending_updates:false});
+ if(webhookSetupPromise)return webhookSetupPromise;
+ webhookSetupPromise=(async()=>{
+  const info=await bot(token,"getWebhookInfo");
+  if(info.url&&info.url!==url)throw new Error("У бота уже настроен другой webhook. Не меняю его автоматически, чтобы не сломать существующую интеграцию.");
+  if(info.url===url)return;
+  await bot(token,"setWebhook",{url,secret_token:await webhookSecret(token),allowed_updates:["message","pre_checkout_query"],drop_pending_updates:false});
+ })();
+ try{await webhookSetupPromise}catch(e){webhookSetupPromise=null;throw e}
 }
 Deno.serve(async req=>{
  const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"),token=Deno.env.get("TELEGRAM_BOT_TOKEN");
