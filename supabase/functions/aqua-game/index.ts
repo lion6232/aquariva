@@ -75,10 +75,56 @@ function findSolution(start: Board, m: Mechanics, turn: number) {
   return dfs(start,turn);
 }
 function createAquaLevelV2(level: number): { board: Board; mechanics: Mechanics; capacity: number; colorCount: number } {
-  const generated = createLevelWithSolution(level);
-  const board = generated.tubes.map(tube => tube.map(color => parseInt(color, 36) - 1));
-  const colorLimit = Math.max(...board.flat()) + 1;
-  return { board, mechanics: {}, capacity: getLevelCapacity(level), colorCount: colorLimit };
+  // Must mirror public/index.html generate(level) byte-for-byte for non-reference levels.
+  const safe = Math.max(1, Math.floor(level));
+  const capacity = (Math.floor((safe - 2597) / 3) % 4 === 3) ? 8 : 6;
+  const colorCount = Math.min(4 + Math.floor(Math.max(0, safe - 2597) / 24), 12);
+  const board: Board = Array.from({ length: colorCount }, (_, i) => Array(capacity).fill(i));
+  board.push([], []);
+  let seed = (safe * 2654435761) >>> 0;
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const reverseMoves: { from: number; to: number }[] = [];
+  const targetSteps = Math.min(30 + Math.floor(Math.max(0, safe - 2597) / 6), 180);
+  for (let step = 0; step < targetSteps; step++) {
+    const candidates: { source: number; destination: number; amount: number }[] = [];
+    for (let destination = 0; destination < board.length; destination++) {
+      const dest = board[destination];
+      if (!dest.length) continue;
+      const color = dest[dest.length - 1];
+      let runCount = 0;
+      for (let i = dest.length - 1; i >= 0 && dest[i] === color; i--) runCount++;
+      for (let source = 0; source < board.length; source++) {
+        if (source === destination) continue;
+        const src = board[source];
+        if (src.length >= capacity || (src.length > 0 && src[src.length - 1] === color)) continue;
+        const previous = reverseMoves[reverseMoves.length - 1];
+        if (previous && previous.from === destination && previous.to === source) continue;
+        const reversibleRun = runCount === dest.length ? runCount : runCount - 1;
+        const maxAmount = Math.min(reversibleRun, capacity - src.length);
+        for (let amount = 1; amount <= maxAmount; amount++) candidates.push({ source, destination, amount });
+      }
+    }
+    if (!candidates.length) break;
+    const choice = candidates[Math.floor(random() * candidates.length)];
+    for (let unit = 0; unit < choice.amount; unit++) board[choice.source].push(board[choice.destination].pop()!);
+    reverseMoves.push({ from: choice.source, to: choice.destination });
+  }
+  const solution = reverseMoves.reverse();
+  const check = board.map(tube => tube.slice());
+  for (const move of solution) {
+    const from = check[move.from], to = check[move.to];
+    if (!from.length || to.length >= capacity || (to.length && to[to.length - 1] !== from[from.length - 1])) {
+      throw new Error("AquaRiva V2 generator produced an invalid reverse move");
+    }
+    let runCount = 0;
+    for (let i = from.length - 1; i >= 0 && from[i] === from[from.length - 1]; i--) runCount++;
+    const amount = Math.min(runCount, capacity - to.length);
+    for (let i = 0; i < amount; i++) to.push(from.pop()!);
+  }
+  if (!check.every(tube => !tube.length || (tube.length === capacity && tube.every(color => color === tube[0])))) {
+    throw new Error("AquaRiva V2 generated level is not solvable");
+  }
+  return { board, mechanics: {}, capacity, colorCount };
 }
 
 function createLegacyAquaLevel(level: number): { board: Board; mechanics: Mechanics; capacity: number; colorCount: number } {
