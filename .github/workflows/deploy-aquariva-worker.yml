@@ -3,10 +3,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "public/**"
-      - "wrangler.toml"
-      - ".github/workflows/deploy-aquariva-worker.yml"
   workflow_dispatch:
 
 permissions:
