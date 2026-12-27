@@ -1275,10 +1275,20 @@ async function resolveDrop(decision){
 }
 $('dropOk').onclick=()=>{if(isPendingDrop())resolveDrop('buy_slot');else $('drop').style.display='none'};
 $('dropNo').onclick=()=>{const no=$('dropNo');if(!no.dataset.sure){no.dataset.sure='1';no.textContent='Точно отказаться?';return}resolveDrop('discard')};
-function nextLevel(){
+let levelAdBusy=false;
+async function nextLevel(){
+ if(levelAdBusy)return;
  const go=()=>load(S.level+1);
+ const shouldShowAd=!S.vipActive&&S.wins>0&&S.wins%5===0;
  $('win').style.display='none';
- if(S.wins%4===0&&AD_INTER_ID&&window.Adsgram)Adsgram.init({blockId:AD_INTER_ID}).show().then(go,go);else go();
+ if(!shouldShowAd){go();return}
+ levelAdBusy=true;$('next').disabled=true;
+ try{
+  await ensureAdsgram();
+  ad=ad||window.Adsgram.init({blockId:AD_BLOCK_ID});
+  await ad.show();
+ }catch(error){console.warn('Level transition ad unavailable:',error)}
+ finally{levelAdBusy=false;$('next').disabled=false;go()}
 }
 $('next').onclick=nextLevel;
 $('restart').onclick=()=>{
