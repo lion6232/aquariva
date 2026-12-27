@@ -159,30 +159,35 @@ function verifyAquaLevelWithGenerator(level: number, rawMoves: unknown, rawExtra
   if (!Number.isInteger(level) || level < 1 || level > 10000 || !Array.isArray(rawMoves) || rawMoves.length < 1 || rawMoves.length > 1000 || !Array.isArray(rawExtras) || rawExtras.length > 3) return null;
   let board=generated.board, m=generated.mechanics, levelCapacity=generated.capacity, colorLimit=generated.colorCount;
   if (rawInitialBoard !== undefined && rawInitialBoard !== null) {
-    if (!Array.isArray(rawInitialBoard) || rawInitialBoard.length !== generated.board.length) return null;
+    if (!Array.isArray(rawInitialBoard)) return null;
     const candidate = rawInitialBoard as unknown[];
     const normalized: Board = [];
-    for (let i=0;i<candidate.length;i++) {
-      const tube=candidate[i];
-      if (!Array.isArray(tube) || tube.length>levelCapacity) return null;
+    for (const tube of candidate) {
+      if (!Array.isArray(tube)) return null;
       const values=tube.map(Number);
-      if(values.some(color=>!Number.isInteger(color)||color<0||color>=colorLimit)) return null;
+      if(values.some(color=>!Number.isInteger(color)||color<0||color>15)) return null;
       normalized.push(values);
     }
     const exact=JSON.stringify(normalized)===JSON.stringify(generated.board);
     if(!exact){
-      // Recover a saved in-progress board created by an earlier V2 client build.
-      // Require the exact level's capacity/color inventory and a genuinely mixed,
-      // unsolved starting board; the submitted move sequence is still replayed below.
-      if(Number(level)>=2597 || Number(level)<1 || generated.mechanics.curtain!==undefined ||
+      // For early levels accept a persisted client board only after independently
+      // validating its complete color inventory and replaying every submitted move.
+      if(Number(level)>30 || Number(level)<1 || generated.mechanics.curtain!==undefined ||
          generated.mechanics.ice!==undefined || generated.mechanics.lock!==undefined ||
          generated.mechanics.cork!==undefined || generated.mechanics.tiny!==undefined) return null;
-      const counts=new Array(colorLimit).fill(0);
-      for(const tube of normalized) for(const color of tube) counts[color]++;
-      if(counts.some(count=>count!==levelCapacity) ||
-         normalized.filter(tube=>tube.length===0).length<2 ||
-         normalized.filter(tube=>tube.length>0 && new Set(tube).size>1).length<2 ||
-         solved(normalized,levelCapacity)) return null;
+      const capacities=[4,6,8].filter(cap=>normalized.every(tube=>tube.length<=cap));
+      const validCapacity=capacities.find(cap=>{
+        const colors=[...new Set(normalized.flat())];
+        if(!colors.length || colors.length>12) return false;
+        const counts=new Map<number,number>();
+        for(const tube of normalized) for(const color of tube) counts.set(color,(counts.get(color)||0)+1);
+        return colors.length+2===normalized.length && colors.every(color=>counts.get(color)===cap) &&
+          normalized.filter(tube=>tube.length===0).length>=2;
+      });
+      if(!validCapacity || normalized.filter(tube=>tube.length>0 && new Set(tube).size>1).length<1 ||
+         solved(normalized,validCapacity)) return null;
+      levelCapacity=validCapacity;
+      colorLimit=Math.max(...normalized.flat())+1;
       board=normalized;
     }
   }
