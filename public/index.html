@@ -1345,6 +1345,34 @@ const pages={
   el('h2',S.avatar,p);
   el('h2',u?[u.first_name,u.last_name].filter(Boolean).join(' '):'Гость',p);
   row(p,u?'Telegram ID: '+u.id:'Откройте игру в Telegram, чтобы увидеть профиль');
+  const starsRow=el('div','',p,'card');el('span','Внутренний баланс',starsRow);
+  el('b','',starsRow).innerHTML=currencyIcon('stars')+' '+Number(S.stars||0).toLocaleString('ru-RU');
+  row(p,tr('Запросить подарок · 50 Aqua Stars'),tr('Подать заявку'),async()=>{
+   try{
+    if(!serverReady||!tg?.initData)throw new Error('Откройте игру через Telegram и дождитесь синхронизации');
+    const result=await serverCall('gift-requests',{initData:tg.initData,action:'create',starsAmount:50,requestId:requestId()});
+    await syncEconomy();
+    if(!result.adminNotified)alert(tr('Запрос сохранён, но уведомление администратору не отправлено'));
+    show('me');
+   }catch(e){alert(e.message||'Не удалось отправить заявку')}
+  },!serverReady||!tg?.initData||Number(S.stars||0)<50);
+  el('h3',tr('Заявки на подарки'),p);
+  const history=el('div','',p);
+  if(serverReady&&tg?.initData){
+   serverCall('gift-requests',{initData:tg.initData,action:'list'}).then(data=>{
+    const statuses={pending:tr('Ожидает проверки'),approved:tr('Одобрена'),sent:tr('Отправлена'),rejected:tr('Отклонена'),cancelled:tr('Отменена')};
+    const requests=Array.isArray(data.requests)?data.requests:[];
+    if(!requests.length){el('span',tr('Заявок пока нет'),history);return}
+    requests.forEach(item=>{
+     const card=el('div','',history,'card');
+     el('span',tr('Заявка')+' · '+Number(item.stars_amount)+' Aqua Stars · '+(statuses[item.status]||item.status),card);
+     if(item.status==='pending'){
+      const cancel=el('button',tr('Отменить'),card);
+      cancel.onclick=async()=>{cancel.disabled=true;try{await serverCall('gift-requests',{initData:tg.initData,action:'cancel',requestId:item.request_id});await syncEconomy();show('me')}catch(e){alert(e.message);cancel.disabled=false}};
+     }
+    });
+   }).catch(()=>el('span','Не удалось загрузить заявки',history));
+  }
   row(p,'Задания и ежедневные награды','Открыть',()=>show('tasks'));
   row(p,'Склад сундуков','Открыть',()=>show('store'));
   row(p,'Пригласить друга','Открыть',()=>show('invite'));
@@ -1441,6 +1469,18 @@ Telegram Stars: от # до # (скоро)|Telegram Stars: від # до # (ск
 Лёд растает через # ходов|Крига розтане через # ходів|Ice melts in # moves
 Соберите цвет замка, чтобы открыть колбу|Зберіть колір замка, щоб відкрити колбу|Sort the lock’s color to open this flask
 В эту колбу можно лить только цвет пробки|У цю колбу можна лити лише колір пробки|This flask only takes the cork’s color
+Запросить подарок · 50 Aqua Stars|Запросити подарунок · 50 Aqua Stars|Request a gift · 50 Aqua Stars
+Подать заявку|Подати заявку|Submit request
+Заявки на подарки|Заявки на подарунки|Gift requests
+Заявка|Заявка|Request
+Ожидает проверки|Очікує перевірки|Pending review
+Одобрена|Схвалена|Approved
+Отправлена|Надіслана|Sent
+Отклонена|Відхилена|Rejected
+Отменена|Скасована|Cancelled
+Отменить|Скасувати|Cancel
+Запрос сохранён, но уведомление администратору не отправлено|Запит збережено, але сповіщення адміністратору не надіслано|Request saved, but admin notification was not sent
+Заявок пока нет|Заявок поки немає|No requests yet
 AquaRiva|AquaRiva|AquaRiva
 Главная|Головна|Home
 Магазин|Магазин|Shop
