@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { REFERENCE_LEVELS_1796_2596 } from "./reference-levels-1796-2596.ts";
+import { createLevelWithSolution, getLevelCapacity } from "./_shared/game.ts";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8" } });
@@ -74,31 +74,12 @@ function findSolution(start: Board, m: Mechanics, turn: number) {
   return dfs(start,turn);
 }
 function createAquaLevel(level: number): { board: Board; mechanics: Mechanics; capacity: number; colorCount: number } {
-  const reference = REFERENCE_LEVELS_1796_2596[level - 1796];
-  if (reference) {
-    const [levelCapacity, encodedTubes] = reference;
-    const board = encodedTubes.split(".").map(tube => [...tube].reverse().filter(c => c !== "0").map(c => parseInt(c, 16) - 1));
-    const colorLimit = Math.max(...board.flat()) + 1;
-    return { board, mechanics: {}, capacity: levelCapacity, colorCount: colorLimit };
-  }
-  let seed = level * 7919 + 17;
-  const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-  const n = colorCount(level), list = mechanics(level);
-  for (let tries=0; tries<1000; tries++) {
-    const units: number[] = []; for(let c=0;c<n;c++) units.push(c,c,c,c);
-    for(let i=units.length-1;i;i--){const j=Math.floor(random()*(i+1));[units[i],units[j]]=[units[j],units[i]];}
-    const board: Board=[]; for(let c=0;c<n;c++) board.push(units.slice(c*4,c*4+4)); board.push([],[]);
-    const m: Mechanics = {}, has=(x:string)=>tries<200&&list.includes(x);
-    const colorNot=(tube:number[])=>[...Array(n).keys()].find(c=>!tube.includes(c));
-    if(has("curtain"))m.curtain=0;
-    if(has("ice"))m.ice=1;
-    if(has("lock"))m.lock=[2,colorNot(board[2])!];
-    if(has("cork"))m.cork=[n,(level*7)%n];
-    if(has("tiny"))m.tiny=n+1;
-    if(!solved(board,4)&&findSolution(board,m,0))return {board,mechanics:m,capacity:4,colorCount:n};
-  }
-  throw new Error("Unable to generate a solvable AquaRiva level");
+  const generated = createLevelWithSolution(level);
+  const board = generated.tubes.map(tube => tube.map(color => parseInt(color, 36) - 1));
+  const colorLimit = Math.max(...board.flat()) + 1;
+  return { board, mechanics: {}, capacity: getLevelCapacity(level), colorCount: colorLimit };
 }
+
 function verifyAquaLevel(level: number, rawMoves: unknown, rawExtras: unknown) {
   if (!Number.isInteger(level) || level < 1 || level > 10000 || !Array.isArray(rawMoves) || rawMoves.length < 1 || rawMoves.length > 1000 || !Array.isArray(rawExtras) || rawExtras.length > 3) return null;
   const generated=createAquaLevel(level), board=generated.board, m=generated.mechanics, levelCapacity=generated.capacity, colorLimit=generated.colorCount;
