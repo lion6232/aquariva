@@ -27,7 +27,7 @@ Deno.serve(async req=>{
  let user:{id?:number};try{user=JSON.parse(verified.user??"null")}catch{return reply({error:"Invalid Telegram user"},401)}
  if(!user||!Number.isSafeInteger(user.id)||!user.id||user.id<=0)return reply({error:"Telegram user ID is missing"},401);
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:player,error:pe}=await db.from("players").select("id").eq("telegram_id",String(user.id)).maybeSingle();
+ const {data:player,error:pe}=await db.from("players").select("id,vip_expires_at").eq("telegram_id",String(user.id)).maybeSingle();
  if(pe||!player)return reply({error:"Player profile not found"},404);
  const progress=async()=>{const {data,error}=await db.from("player_progress").select("current_level,best_level,aqua_coins,stars_balance").eq("player_id",player.id).single();if(error||!data)throw new Error("Progress unavailable");return data};
  const chestRows=async()=>{const {data,error}=await db.from("aquariva_chests").select("id,chest_type,status,opened_at,ready_at,reward_coins,reward_stars,created_at").eq("player_id",player.id).in("status",["stored","opening"]).order("created_at",{ascending:true});if(error)throw error;return data??[]};
@@ -45,7 +45,8 @@ Deno.serve(async req=>{
     progress(),chestRows(),pendingChest()
    ]);
    if(ie||cosError)throw new Error("Unable to load economy state");
-   return reply({ok:true,chests,cosmetics:(cosmetics??[]).map((x:any)=>x.item_key),progress:p,inventory,pendingChest:pending});
+   const vipExpiresAt=player.vip_expires_at??null;
+   return reply({ok:true,chests,cosmetics:(cosmetics??[]).map((x:any)=>x.item_key),progress:p,inventory,pendingChest:pending,vipExpiresAt,vipActive:!!vipExpiresAt&&new Date(vipExpiresAt).getTime()>Date.now()});
   }
   if(body.action==="spend"){
    if(!Number.isInteger(body.amount)||Number(body.amount)<1||Number(body.amount)>100000||typeof body.reason!=="string"||!/^[a-z0-9_:-]{1,64}$/i.test(body.reason)||typeof body.requestId!=="string"||!UUID.test(body.requestId))return reply({error:"Invalid spend request"},400);

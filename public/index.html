@@ -699,7 +699,10 @@ async function buyVip(sku,card){
      try{result=await serverCall('vip-payments',{action:'vip_status',orderId:invoice.orderId,initData:tg.initData});if(result.status==='paid')break}catch(e){}
      await new Promise(resolve=>setTimeout(resolve,500));
     }
-    alert(result&&result.status==='paid'?'Оплата прошла! VIP активирован до '+new Date(result.vipExpiresAt).toLocaleString('ru-RU'):'Платёж принят Telegram. Активация VIP обрабатывается, обнови кабинет чуть позже.');
+    if(result&&result.status==='paid'){
+     await Promise.all([syncShop(),syncEconomy()]);
+     alert('Оплата прошла! VIP активирован до '+new Date(result.vipExpiresAt).toLocaleString('ru-RU'));
+    }else alert('Платёж принят Telegram. Активация VIP обрабатывается, обнови кабинет чуть позже.');
     show('shop');
    }else if(status==='cancelled')alert('Покупка отменена.');
    else if(status==='failed')alert('Telegram не смог завершить оплату. Попробуй ещё раз.');
@@ -707,7 +710,7 @@ async function buyVip(sku,card){
  }catch(e){reset();alert('Не удалось создать счёт VIP: '+e.message)}
 }
 const REF_BONUS=50; // должно совпадать с текстом для игрока
-let S={level:1,coins:100,capacity:6,engineVersion:0,solution:[],initialBoard:null,B:null,hist:[],serverMoves:[],serverExtraTubes:[],serverTrackingVersion:1,serverTrackable:true,serverCompleted:false,serverBalanceBase:100,extra:false,hints:0,flasks:0,M:{},turn:0,tiny:0,chests:0,queue:[],next:4,gotFirst:false,box:null,slots:2,open:null,themes:['lagoon'],skins:['ice'],skin:'ice',avatars:[],avatar:'',intro:false,theme:'lagoon',vibro:true,wins:0,moves:0,best:{}};
+let S={level:1,coins:100,capacity:6,engineVersion:0,solution:[],initialBoard:null,B:null,hist:[],serverMoves:[],serverExtraTubes:[],serverTrackingVersion:1,serverTrackable:true,serverCompleted:false,serverBalanceBase:100,extra:false,hints:0,flasks:0,M:{},turn:0,tiny:0,chests:0,queue:[],next:4,gotFirst:false,box:null,slots:2,open:null,themes:['lagoon'],skins:['ice'],skin:'ice',avatars:[],avatar:'',intro:false,theme:'lagoon',vibro:true,wins:0,moves:0,best:{},vipActive:false,vipExpiresAt:null};
 let storedState=null;
 try{storedState=JSON.parse(localStorage.getItem(KEY))||null;if(storedState)Object.assign(S,storedState)}catch(e){}
 S.serverTrackable=!!(storedState&&storedState.serverTrackingVersion===1&&Array.isArray(storedState.serverMoves)&&Array.isArray(storedState.serverExtraTubes));
@@ -1236,6 +1239,16 @@ async function watchAd(rewardKey){
  }finally{adBusy=false}
 }
 async function completeBoardAd(rewardKey){
+ if(S.vipActive){
+  try{
+   const d=await serverCall('shop',{initData:tg.initData,action:'claim_vip_tool',rewardKey,requestId:requestId()});
+   const inv=d.inventory||{};S.hints=Number(inv.hints)||0;S.flasks=Number(inv.extra_tubes)||0;S.tiny=Number(inv.small_tubes)||0;
+   S.serverInventory=inv;save();hud();return d;
+  }catch(error){
+   if(!String(error&&error.message||error).includes('Активный VIP'))throw error;
+   await syncShop();if(S.vipActive)throw error;
+  }
+ }
  const proof=await watchAd(rewardKey);
  const d=await serverCall('shop',{initData:tg.initData,action:'consume_rewarded_tool',sessionId:proof.sessionId,rewardKey});
  const inv=d.inventory||{};
@@ -1250,7 +1263,8 @@ async function syncShop(){
  try{
   const d=await serverCall('shop',{initData:tg.initData,action:'status'});
   S.hints=Number(d.inventory?.hints)||0;S.flasks=Number(d.inventory?.extra_tubes)||0;S.tiny=Number(d.inventory?.small_tubes)||0;
-  S.coins=Number(d.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;S.serverInventory=d.inventory;S.hints=Number(d.inventory?.hints)||0;S.hintStatus=d.hintStatus||S.hintStatus;save();hud();
+  S.coins=Number(d.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;S.serverInventory=d.inventory;S.hints=Number(d.inventory?.hints)||0;S.hintStatus=d.hintStatus||S.hintStatus;
+  S.vipActive=d.vipActive===true;S.vipExpiresAt=d.vipExpiresAt||null;save();hud();
  }finally{
   // The Ads page may have been rendered before Telegram auth completed.
   // Rebuild it after the server becomes available so stale disabled buttons
@@ -1267,6 +1281,7 @@ async function syncEconomy(){
  S.pendingChest=d.pendingChest||null;
  if(d.progress){S.coins=Number(d.progress.aqua_coins)||0;S.serverBalanceBase=S.coins}
  S.serverInventory=d.inventory||S.serverInventory;
+ S.vipActive=d.vipActive===true;S.vipExpiresAt=d.vipExpiresAt||null;
  const slotNums=S.serverCosmetics.map(k=>String(k).match(/^cosmetic_chest_slot_([0-9]+)$/)).filter(Boolean).map(m=>Number(m[1]));
  S.slots=Math.min(9,Math.max(2,...slotNums));
  S.stars=Number(d.progress?.stars_balance)||0;
@@ -1344,9 +1359,10 @@ const pages={
   }
  },
  ads(p){
- el('h2','Награды за рекламу',p);
+ el('h2',S.vipActive?'VIP · реклама отключена':'Награды за рекламу',p);
  row(p,'Вернуться в магазин','Назад',()=>show('shop'));
- row(p,'Дневного лимита нет. Все игровые помощники доступны прямо на поле после полного Rewarded-просмотра.');
+ if(S.vipActive)row(p,'VIP активен до '+new Date(S.vipExpiresAt).toLocaleDateString('ru-RU')+'. Все игровые помощники и награды доступны без просмотра рекламы.');
+ else row(p,'Все игровые помощники доступны прямо на поле после полного Rewarded-просмотра.');
  row(p,'Подсказка, отмена, колба, баночка и микс','Перейти к игре',()=>show('game'),!serverReady);
  },
  store(p,got){
@@ -1359,6 +1375,7 @@ const pages={
    const pending=S.pendingChest||null;
    const capacity=Math.min(9,Math.max(2,Number(S.slots)||2));
    row(p,'Сундуков на складе: '+chests.length+' из '+capacity);
+   if(S.vipActive)row(p,'VIP: время открытия сундуков сокращено на 50%.');
    if(pending){
     const box=el('div','',p,'card pending-chest-card');
     const art=el('img','',box,'drop-chest-image');art.src=chestImage(pending.chest_type);art.alt='Ожидающий сундук';
@@ -1483,6 +1500,7 @@ const pages={
   const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
   el('h2',u?[u.first_name,u.last_name].filter(Boolean).join(' '):'Гость',p);
   row(p,u?'Telegram ID: '+u.id:'Откройте игру в Telegram, чтобы увидеть профиль');
+  if(S.vipActive)row(p,'VIP активен до '+new Date(S.vipExpiresAt).toLocaleDateString('ru-RU')+' · реклама отключена · сундуки открываются на 50% быстрее.');
   const starsRow=el('div','',p,'card');el('span','Внутренний баланс',starsRow);
   el('b','',starsRow).innerHTML=currencyIcon('stars')+' '+Number(S.stars||0).toLocaleString('ru-RU');
   row(p,'Вывести Telegram звёзды','Подать заявку',async()=>{

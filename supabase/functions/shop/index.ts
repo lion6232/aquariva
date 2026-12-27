@@ -28,7 +28,7 @@ Deno.serve(async req=>{
  let user:{id?:number};try{user=JSON.parse(verified.user??"null");}catch{return response({error:"Invalid Telegram user"},401);}
  if(!user||typeof user.id!=="number"||!Number.isSafeInteger(user.id)||user.id<=0)return response({error:"Telegram user ID is missing"},401);
  const db=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data:player,error:playerError}=await db.from("players").select("id").eq("telegram_id",String(user.id)).maybeSingle();
+ const {data:player,error:playerError}=await db.from("players").select("id,vip_expires_at").eq("telegram_id",String(user.id)).maybeSingle();
  if(playerError||!player)return response({error:"Player profile not found"},404);
  if(body.action==="status"){
    const [{data:inventory,error:invError},{data:progress,error:progressError}]=await Promise.all([
@@ -37,7 +37,15 @@ Deno.serve(async req=>{
    ]);
    const {data:hintStatus,error:hintStatusError}=await db.rpc("get_aquariva_hint_status",{p_player_id:player.id});
    if(invError||progressError||hintStatusError||!progress)return response({error:"Unable to load shop"},500);
-   return response({ok:true,inventory,progress,hintStatus});
+   const vipExpiresAt=player.vip_expires_at??null;
+   return response({ok:true,inventory,progress,hintStatus,vipExpiresAt,vipActive:!!vipExpiresAt&&new Date(vipExpiresAt).getTime()>Date.now()});
+ }
+ if(body.action==="claim_vip_tool"){
+   const rewardKey=String(body.rewardKey??"");
+   if(!["hint","extra_tube","small_tube","mix","undo"].includes(rewardKey)||typeof body.requestId!=="string"||!UUID.test(body.requestId))return response({error:"Invalid VIP reward claim"},400);
+   const {data,error}=await db.rpc("claim_aquariva_vip_tool",{p_player_id:player.id,p_reward_key:rewardKey,p_request_id:body.requestId});
+   if(error){if(error.message.includes("Active VIP"))return response({error:"Активный VIP не найден"},403);if(error.message.includes("Extra tube is already active"))return response({error:"Дополнительная колба уже активна"},409);return response({error:"Не удалось выдать VIP-награду"},409);}
+   return response({ok:true,vip:true,rewardKey,inventory:data?.inventory??{}});
  }
  if(body.action==="purchase"){
    if(["hint_1","hint_5","hint_10","extra_tube_1","small_tube_1"].includes(body.sku??""))return response({error:"Игровые помощники доступны только за Rewarded-рекламу на игровом поле"},409);
@@ -78,6 +86,7 @@ Deno.serve(async req=>{
    return response({ok:true,inventory});
  }
  if(body.action==="start_ad_session"){
+  if(player.vip_expires_at&&new Date(player.vip_expires_at).getTime()>Date.now())return response({error:"VIP активен: реклама для этого аккаунта отключена"},403);
   if(typeof body.requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.requestId)||!["hint","extra_tube","small_tube","mix","undo"].includes(body.rewardKey??""))return response({error:"Invalid rewarded ad session"},400);
   const {data:session,error}=await db.rpc("start_aquariva_rewarded_ad_session",{p_player_id:player.id,p_request_id:body.requestId,p_reward_key:body.rewardKey});
   if(error){console.error("Rewarded session start failed:",error.message);return response({error:"Не удалось начать проверку рекламы"},409);}
