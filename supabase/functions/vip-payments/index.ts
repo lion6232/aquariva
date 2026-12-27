@@ -9,7 +9,7 @@ async function verifyInitData(data:string,token:string){
  if(!/^[a-f0-9]{64}$/i.test(hash))return null;
  const auth=Number(p.get("auth_date")),now=Math.floor(Date.now()/1000);if(!Number.isInteger(auth)||auth>now+60||now-auth>86400)return null;
  const check=[...p.entries()].filter(([k])=>k!=="hash").sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>k+"="+v).join("\n");
- const secret=await hmac(enc.encode(token),"WebAppData"),actual=hex(await hmac(secret,check));
+ const secret=await hmac(enc.encode("WebAppData"),token),actual=hex(await hmac(secret,check));
  return actual===hash.toLowerCase()?Object.fromEntries(p.entries()):null;
 }
 async function bot(token,method,body={}){const r=await fetch("https://api.telegram.org/bot"+token+"/"+method,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();if(!r.ok||!d.ok)throw new Error(d.description||("Telegram "+method+" failed"));return d.result;}
