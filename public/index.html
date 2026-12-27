@@ -1171,9 +1171,17 @@ function requestId(){return crypto.randomUUID?crypto.randomUUID(): 'xxxxxxxx-xxx
 async function economyCall(body){if(!serverReady||!tg||!tg.initData)throw new Error('Нет авторизации Telegram');return serverCall('economy',{initData:tg.initData,...body})}
 async function syncShop(){
  if(!serverRequired||!serverReady)return;
- const d=await serverCall('shop',{initData:tg.initData,action:'status'});
- S.hints=Number(d.inventory?.hints)||0;S.flasks=Number(d.inventory?.extra_tubes)||0;S.tiny=Number(d.inventory?.small_tubes)||0;
- S.coins=Number(d.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;S.serverInventory=d.inventory;S.hints=Number(d.inventory?.hints)||0;S.hintStatus=d.hintStatus||S.hintStatus;save();hud();
+ try{
+  const d=await serverCall('shop',{initData:tg.initData,action:'status'});
+  S.hints=Number(d.inventory?.hints)||0;S.flasks=Number(d.inventory?.extra_tubes)||0;S.tiny=Number(d.inventory?.small_tubes)||0;
+  S.coins=Number(d.progress?.aqua_coins)||0;S.serverBalanceBase=S.coins;S.serverInventory=d.inventory;S.hints=Number(d.inventory?.hints)||0;S.hintStatus=d.hintStatus||S.hintStatus;save();hud();
+ }finally{
+  // The Ads page may have been rendered before Telegram auth completed.
+  // Rebuild it after the server becomes available so stale disabled buttons
+  // are replaced with controls using the latest server-side limits.
+  const adsPage=$('p-ads');
+  if(adsPage?.classList.contains('on')){adsPage.textContent='';pages.ads(adsPage)}
+ }
 }
 async function syncEconomy(){
  if(!serverRequired||!serverReady)return;
