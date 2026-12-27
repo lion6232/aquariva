@@ -1280,7 +1280,7 @@ const pages={
   row(p,'Рекламные подсказки сегодня: '+used+' из '+limit);
   row(p,'1 подсказка за полный просмотр Rewarded-рекламы','Смотреть',async()=>{
    try{await watchAd()}catch(e){alert(e.message||'Реклама недоступна')}
-  },!serverReady||used>=limit);
+  },!serverRequired||!tg?.initData||used>=limit);
  },
  store(p,got){
   el('h2','Склад сундуков',p);
@@ -1804,6 +1804,16 @@ function show(name,arg){
  document.querySelectorAll('#tabs button').forEach(e=>e.classList.toggle('on',e.dataset.t===({themes:'shop',skins:'shop',avatars:'shop',ads:'shop',store:'me',invite:'me',stats:'me',settings:'me'}[name]||name)));
  const p=$('p-'+name);if(name!=='home'&&name!=='game')p.textContent='';
  pages[name](p,arg);
+ // Recheck server-owned rewarded-ad quota whenever the player opens this page.
+ // The ad button itself remains tappable after Telegram initData is available;
+ // the server remains the authority for session creation and daily limits.
+ if(name==='ads'&&serverRequired&&tg?.initData){
+  serverCall('shop',{initData:tg.initData,action:'status'}).then(d=>{
+   S.hintStatus=d.hintStatus||S.hintStatus;
+   S.hints=Number(d.inventory?.hints)||0;save();
+   if($('p-ads')?.classList.contains('on')){const page=$('p-ads');page.textContent='';pages.ads(page)}
+  }).catch(error=>{serverError=String(error?.message||error);});
+ }
  if(name==='invite'&&refCount===null&&!refError)refSync();
  if(name==='store'&&serverRequired&&serverReady)syncEconomy().then(()=>{if($('p-store').classList.contains('on')){const p=$('p-store');p.textContent='';pages.store(p)}}).catch(e=>{$('msg').textContent=e.message});
  
