@@ -1500,7 +1500,7 @@ const pages={
     if(k>=S.slots&&!ch){
      el('b','🔒',c);
      if(k>Math.max(S.slots,chests.length)){c.disabled=true;continue}
-     const price=100*2**(S.slots-2);
+     const price=600*2**(S.slots-2);
      el('span','Купить за '+price+' монет',c);c.disabled=S.coins<price;
      c.onclick=()=>serverCosmetic('chest_slot_'+(S.slots+1),price).then(()=>syncEconomy()).then(()=>show('store')).catch(e=>alert(e.message));
     }else if(!ch){
@@ -1535,7 +1535,7 @@ const pages={
   for(let k=0;k<9;k++){
    const c=el('button','',g),t=S.box[k];
    if(k>=S.slots){
-    const price=100*2**(S.slots-2);
+    const price=600*2**(S.slots-2);
     el('b','🔒',c);
     if(k>S.slots){c.disabled=true;continue}
     el('span','Купить за '+price+' монет',c);c.disabled=S.coins<price;
