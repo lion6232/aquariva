@@ -1738,7 +1738,12 @@ const pages={
    const b=e.target;b.textContent=(await copyText(link))?'Скопировано':'Не вышло';
   });
   row(p,'Поделиться игрой с другом','Отправить',()=>{
-   tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(tr('Сыграй в AquaRiva!')));
+   const shareText=S.lang==='uk'
+    ?'🌊 AquaRiva — грай, проходь рівні та збирай монети! 🎁 Приєднуйся за моїм запрошенням і починай пригоду!'
+    :S.lang==='en'
+     ?'🌊 AquaRiva — play, beat levels and collect coins! 🎁 Join through my invite and start your adventure!'
+     :'🌊 AquaRiva — играй, проходи уровни и собирай монеты! 🎁 Присоединяйся по моему приглашению и начинай приключение!';
+   tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(link)+'&text='+encodeURIComponent(shareText));
   });
   if(!REF_API)return
   row(p,'За каждого нового друга: +'+REF_BONUS+' монет');
