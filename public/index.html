@@ -664,6 +664,15 @@ html body .page:not(#p-home) .card.vip-purchase-card strong{font:700 20px Georgi
 /* нижнее меню */
 html body #tabs{background:rgba(3,18,36,.9);border:1px solid rgba(232,194,106,.35);border-radius:22px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Play CTA must use live localized text, not the Russian-only baked artwork. */
+html[lang=ru] #play{
+ border:2px solid #8ffff0;
+ color:#fff;
+ font-size:20px;
+ min-height:clamp(52px,7.2svh,64px);
+ aspect-ratio:auto;
+ background:linear-gradient(#2fe3c8,#079c8d);
+}
 /* задания и выбор языка */
 body.h5:not(#_){background-image:url('/assets/tab-backgrounds/bg_profile.webp')!important}
 html body #intro{z-index:30;gap:14px;padding:32px 24px;background:linear-gradient(rgba(2,22,42,.7),rgba(1,10,26,.95)),url('/assets/tab-backgrounds/bg_main.webp') center/cover}
@@ -1561,7 +1570,7 @@ const pages={
  ads(p){
  el('h2',S.vipActive?'VIP · реклама отключена':'Награды за рекламу',p);
  row(p,'Вернуться в магазин','Назад',()=>show('shop'));
- if(S.vipActive)row(p,'VIP активен до '+new Date(S.vipExpiresAt).toLocaleDateString('ru-RU')+'. Все игровые помощники и награды доступны без просмотра рекламы.');
+ if(S.vipActive)row(p,'VIP активен до '+new Date(S.vipExpiresAt).toLocaleDateString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU')+'. Все игровые помощники и награды доступны без просмотра рекламы.');
  else row(p,'Все игровые помощники доступны прямо на поле после полного Rewarded-просмотра.');
  row(p,'Подсказка, отмена, колба, баночка и микс','Перейти к игре',()=>show('game'),!serverReady);
  },
@@ -1700,7 +1709,7 @@ const pages={
   const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
   el('h2',u?[u.first_name,u.last_name].filter(Boolean).join(' '):'Гость',p);
   row(p,u?'Telegram ID: '+u.id:'Откройте игру в Telegram, чтобы увидеть профиль');
-  if(S.vipActive)row(p,'VIP активен до '+new Date(S.vipExpiresAt).toLocaleDateString('ru-RU')+' · реклама отключена · сундуки открываются на 50% быстрее.');
+  if(S.vipActive)row(p,'VIP активен до '+new Date(S.vipExpiresAt).toLocaleDateString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU')+' · реклама отключена · сундуки открываются на 50% быстрее.');
   const starsRow=el('div','',p,'card');el('span','Внутренний баланс',starsRow);
   el('b','',starsRow).innerHTML=currencyIcon('stars')+' '+Number(S.stars||0).toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU');
   row(p,'Вывести Telegram звёзды','Подать заявку',async()=>{
@@ -1810,7 +1819,8 @@ function intro(){
 const DICT={};`Ежедневная награда|Щоденна нагорода|Daily reward
 Награда уже получена. Приходите завтра|Нагороду вже отримано. Приходьте завтра|Already claimed. Come back tomorrow
 Фоны колб|Фони колб|Flask styles
-Аватары|Лёд|Лід|Ice
+Аватары|Аватари|Avatars
+Лёд|Лід|Ice
 Золото|Золото|Gold
 Роза|Троянда|Rose
 Изумруд|Смарагд|Emerald
@@ -2217,6 +2227,8 @@ DICT["Сундук сгорел: свободных ячеек нет."]={uk:"С
 DICT["Нажмите на сундук, чтобы начать открытие. Открывается по одному."]={uk:"Натисніть на скриню, щоб почати відкриття. Відкривається по одній.",en:"Tap a chest to start opening it. One at a time."};
 DICT["Пройдите уровень, и здесь появится рекорд."]={uk:"Пройдіть рівень, і тут з’явиться рекорд.",en:"Complete a level to see your record here."};
 DICT["Не удалось загрузить сундуки. Попробуйте немного позже."]={uk:"Не вдалося завантажити скрині. Спробуйте трохи пізніше.",en:"Could not load chests. Please try again later."};
+DICT['Проверить подписку · +50 монет']={uk:'Перевірити підписку · +50 монет',en:'Check subscription · +50 coins'};
+MORE.push({re:/^VIP активен до (.+) · реклама отключена · сундуки открываются на 50% быстрее\.?$/,uk:'VIP активний до {} · рекламу вимкнено · скрині відкриваються на 50% швидше.',en:'VIP active until {} · ads disabled · chests open 50% faster.'});
 function localizeNode(n){
  const p=n.parentElement;if(!p||p.tagName==='SCRIPT'||p.tagName==='STYLE'||p.closest('[data-i18n]'))return;
  if(n.nodeValue!==n._out)n._ru=n.nodeValue;
@@ -2236,6 +2248,14 @@ function applyLanguage(lang){
   const entry=I18N[node.dataset.i18n];
   if(entry)node.textContent=entry[chosen]||entry.en;
  });
+ const playButton=$('play');
+ if(playButton){
+  const playLabel=tr('Играть');
+  playButton.textContent=playLabel;
+  playButton.setAttribute('aria-label',playLabel);
+  const playText=playButton.firstChild;
+  if(playText){playText._ru='Играть';playText._out=playLabel;}
+ }
  save();
  if(S.B)hud();
  localize();
