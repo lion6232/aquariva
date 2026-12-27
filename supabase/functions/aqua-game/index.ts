@@ -241,7 +241,7 @@ Deno.serve(async req => {
   if(req.method!=="POST")return reply({error:"Method not allowed"},405);
   const url=Deno.env.get("SUPABASE_URL"), serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), botToken=Deno.env.get("TELEGRAM_BOT_TOKEN");
   if(!url||!serviceKey||!botToken)return reply({error:"Server configuration is incomplete"},500);
-  let body:{initData?:string;level?:number;moves?:unknown;extraTubes?:unknown;initialBoard?:unknown};
+  let body:{initData?:string;level?:number;moves?:unknown;extraTubes?:unknown;initialBoard?:unknown;engineVersion?:number};
   try{body=await req.json();}catch{return reply({error:"Invalid JSON body"},400);}
   const verified=await verifyInitData(body.initData??"",botToken);
   if(!verified)return reply({error:"Telegram authorization data is invalid or expired"},401);
@@ -266,18 +266,18 @@ Deno.serve(async req => {
     return reply({error:"Complete levels in order",current_level:progressBefore.current_level},409);
   }
   const reward=tier(level)===2?10:tier(level)===1?40:25;
-  const {data:awarded,error:awardError}=await db.rpc("award_aquariva_level",{p_player_id:player.id,p_level_number:level,p_moves:validation.moveCount,p_reward:reward});
-  if(awardError){console.error("AquaRiva level award failed:",awardError.message);return reply({error:"Unable to record level completion"},500);}
-  let achievementAwards:unknown[]=[];let chestDrop:unknown=null;
-  if(awarded===true){
-    const {error:activeTubeError}=await db.from("player_inventory").update({quantity:0,updated_at:new Date().toISOString()}).eq("player_id",player.id).eq("item_key","active_extra_tube").gt("quantity",0);
-    if(activeTubeError)console.error("Active extra tube reset failed:",activeTubeError.message);
-    const {data:achievements,error:achievementError}=await db.rpc("award_aquariva_achievements",{p_player_id:player.id});
-    if(achievementError){console.error("AquaRiva achievements failed:",achievementError.message);return reply({error:"Level saved; achievement sync failed"},500);}
-    achievementAwards=Array.isArray(achievements)?achievements:[];
-    const {data:drop,error:dropError}=await db.rpc("award_aquariva_chest_drop",{p_player_id:player.id,p_completed_level:level});if(dropError){console.error("Chest drop failed:",dropError.message)}else chestDrop=drop;
+  const {data:completion,error:completionError}=await db.rpc("complete_aquariva_level_fast",{
+    p_player_id:player.id,p_level_number:level,p_moves:validation.moveCount,p_reward:reward
+  });
+  if(completionError||!completion){
+    console.error("AquaRiva level completion failed:",completionError?.message??"Empty RPC result");
+    return reply({error:"Unable to record level completion"},500);
   }
-  const {data:progress,error:progressError}=await db.from("player_progress").select("current_level,best_level,aqua_coins").eq("player_id",player.id).single();
-  if(progressError||!progress)return reply({error:"Unable to read updated progress"},500);
-  return reply({ok:true,awarded:awarded===true,duplicate:awarded===false,reward:awarded===true?reward:0,achievementAwards,chestDrop,progress});
+  const result=completion as Record<string,unknown>;
+  const awarded=result.awarded===true;
+  return reply({
+    ok:true,awarded,duplicate:!awarded,reward:awarded?reward:0,
+    achievementAwards:Array.isArray(result.achievementAwards)?result.achievementAwards:[],
+    chestDrop:result.chestDrop??null,progress:result.progress
+  });
 });
