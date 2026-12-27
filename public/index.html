@@ -1081,13 +1081,24 @@ async function watchAd(){
  if(!serverRequired||!tg||!tg.initData)throw new Error('Откройте игру через Telegram для получения награды');
  adBusy=true;
  try{
+  const started=await serverCall('shop',{initData:tg.initData,action:'start_ad_session',requestId:requestId()});
+  const sessionId=started.session?.session_id;
+  if(!sessionId)throw new Error('Не удалось создать сессию проверки рекламы');
   await ensureAdsgram();
   ad=ad||window.Adsgram.init({blockId:AD_BLOCK_ID});
   const result=await ad.show();
   if(!result||result.done!==true||result.error)throw new Error('Реклама не была просмотрена полностью');
-  const claim=await serverCall('shop',{initData:tg.initData,action:'claim_ad_hint',requestId:requestId(),blockId:AD_BLOCK_ID});
-  S.hints=Number(claim.inventory?.hints??S.hints);
-  S.hintStatus=claim.hintStatus||S.hintStatus;
+  // The reward is granted only after AdsGram calls the configured server Reward URL.
+  let verified=null;
+  for(let attempt=0;attempt<40;attempt++){
+   const state=await serverCall('shop',{initData:tg.initData,action:'ad_session_status',sessionId});
+   if(state.session?.status==='completed'){verified=state;break}
+   if(state.session?.status==='expired')throw new Error('Срок подтверждения рекламы истёк. Награда не начислена.');
+   await new Promise(resolve=>setTimeout(resolve,500));
+  }
+  if(!verified)throw new Error('AdsGram ещё не подтвердил просмотр серверу. Награда пока не начислена; откройте «Награды» чуть позже.');
+  S.hints=Number(verified.session?.hints??S.hints);
+  S.hintStatus=verified.hintStatus||S.hintStatus;
   save();hud();show('ads');
  }finally{adBusy=false}
 }

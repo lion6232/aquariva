@@ -68,12 +68,18 @@ Deno.serve(async req=>{
    if(error){if(error.message.includes("No hints available"))return response({error:"No hints available"},409);return response({error:"Unable to use hint"},500);}
    return response({ok:true,inventory});
  }
- if(body.action==="claim_ad_hint"){
-   if(typeof body.requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(body.requestId)||body.blockId!=="68114")return response({error:"Invalid rewarded ad claim"},400);
-   const {data:claim,error}=await db.rpc("claim_aquariva_ad_hint",{p_player_id:player.id,p_request_id:body.requestId,p_block_id:body.blockId});
-   if(error){if(error.message.includes("Daily rewarded hint limit reached"))return response({error:"На сегодня доступны только 3 рекламные подсказки"},409);return response({error:"Не удалось начислить подсказку"},400);}
+ if(body.action==="start_ad_session"){
+   if(typeof body.requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.requestId))return response({error:"Invalid rewarded ad session"},400);
+   const {data:session,error}=await db.rpc("start_aquariva_rewarded_ad_session",{p_player_id:player.id,p_request_id:body.requestId});
+   if(error){if(error.message.includes("Daily rewarded hint limit reached"))return response({error:"На сегодня доступны только 3 рекламные подсказки"},409);return response({error:"Не удалось начать проверку рекламы"},400);}
+   return response({ok:true,session});
+ }
+ if(body.action==="ad_session_status"){
+   if(typeof body.sessionId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.sessionId))return response({error:"Invalid rewarded ad session"},400);
+   const {data:session,error}=await db.rpc("get_aquariva_rewarded_ad_session",{p_player_id:player.id,p_session_id:body.sessionId});
+   if(error)return response({error:"Не удалось проверить награду"},404);
    const {data:hintStatus}=await db.rpc("get_aquariva_hint_status",{p_player_id:player.id});
-   return response({ok:true,inventory:{hints:claim.hints},claim,hintStatus});
+   return response({ok:true,session,hintStatus});
  }
  if(body.action==="claim_daily_hint"){
    const {data:claim,error}=await db.rpc("claim_aquariva_daily_hint",{p_player_id:player.id});
