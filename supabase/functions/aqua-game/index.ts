@@ -265,7 +265,7 @@ Deno.serve(async req => {
     }
     return reply({error:"Complete levels in order",current_level:progressBefore.current_level},409);
   }
-  const reward=tier(level)===2?60:tier(level)===1?40:25;
+  const reward=tier(level)===2?10:tier(level)===1?40:25;
   const {data:awarded,error:awardError}=await db.rpc("award_aquariva_level",{p_player_id:player.id,p_level_number:level,p_moves:validation.moveCount,p_reward:reward});
   if(awardError){console.error("AquaRiva level award failed:",awardError.message);return reply({error:"Unable to record level completion"},500);}
   let achievementAwards:unknown[]=[];let chestDrop:unknown=null;

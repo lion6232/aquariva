@@ -1104,7 +1104,7 @@ async function check(){
  if(!solved(S.B)||S.serverCompleted||S.serverCompleting)return;
  // Show the victory modal immediately; server confirmation updates its contents below.
  $('win').style.display='flex';
- const prize=[25,40,60][tier(S.level)];
+ const prize=[25,40,10][tier(S.level)];
  $('win').style.display='block';
  $('win').querySelector('p').textContent=serverRequired?'Сохраняем победу на сервере…':'+'+prize+' монет';
  $('next').textContent='Сохранение…';$('next').disabled=true;
@@ -1533,11 +1533,24 @@ const pages={
    row(p,n,S.lang===k?'Выбран':'Выбрать',()=>{applyLanguage(k);show('settings')},S.lang===k));
   
   el('h2','Прогресс',p);
-  let sure=false;
-  row(p,'Сбросить прогресс','Сбросить',e=>{
+  let sure=false,resetting=false;
+  row(p,'Сбросить прогресс','Сбросить',async e=>{
    if(!sure){sure=true;e.target.textContent='Точно?';return}
-   try{localStorage.removeItem(KEY)}catch(x){}
-   location.reload();
+   if(resetting)return;
+   resetting=true;e.target.disabled=true;e.target.textContent='Сбрасываем…';
+   try{
+    if(serverRequired){
+     if(!tg||!tg.initData)throw new Error('Открой игру через Telegram и повтори сброс');
+     const result=await serverCall('telegram-auth',{initData:tg.initData,action:'reset_progress'});
+     if(!result.reset||Number(result.progress?.current_level)!==1||Number(result.progress?.best_level)!==0)
+      throw new Error('Сервер не подтвердил полный сброс прогресса');
+    }
+    try{localStorage.removeItem(KEY)}catch(x){}
+    location.reload();
+   }catch(error){
+    resetting=false;e.target.disabled=false;e.target.textContent='Повторить';
+    alert('Не удалось сбросить прогресс: '+String(error&&error.message||error));
+   }
   });
  }
 };

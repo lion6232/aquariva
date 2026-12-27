@@ -68,7 +68,7 @@ Deno.serve(async (request: Request) => {
     return response({ error: "Server configuration is incomplete" }, 500);
   }
 
-  let body: { initData?: string; legacy?: { level?: number; coins?: number } };
+  let body: { initData?: string; action?: string; legacy?: { level?: number; coins?: number } };
   try {
     body = await request.json();
   } catch {
@@ -124,6 +124,37 @@ Deno.serve(async (request: Request) => {
   if (progressError) {
     console.error("Progress initialization failed:", progressError.message);
     return response({ error: "Unable to initialize player progress" }, 500);
+  }
+
+  if (body.action === "reset_progress") {
+    // Reset game progression only. Keep wallets, paid purchases, inventory, VIP,
+    // daily/mission reward ledgers and chest counters intact to prevent reward farming.
+    const { error: sessionsError } = await supabase
+      .from("game_sessions").delete().eq("player_id", player.id);
+    if (sessionsError) {
+      console.error("Game session reset failed:", sessionsError.message);
+      return response({ error: "Unable to reset active game sessions" }, 500);
+    }
+
+    const { error: completionsError } = await supabase
+      .from("level_completions").delete().eq("player_id", player.id);
+    if (completionsError) {
+      console.error("Level history reset failed:", completionsError.message);
+      return response({ error: "Unable to reset level history" }, 500);
+    }
+
+    const { data: resetProgress, error: resetError } = await supabase
+      .from("player_progress")
+      .update({ current_level: 1, best_level: 0, updated_at: new Date().toISOString() })
+      .eq("player_id", player.id)
+      .select("current_level,best_level,aqua_coins")
+      .single();
+    if (resetError || !resetProgress) {
+      console.error("Player progress reset failed:", resetError?.message ?? "No progress returned");
+      return response({ error: "Unable to reset player progress" }, 500);
+    }
+
+    return response({ player, progress: resetProgress, reset: true });
   }
 
   if (!existingPlayer) {
