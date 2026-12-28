@@ -737,7 +737,7 @@ html body #bottleField,html body #bottleField .aqBottle{touch-action:none}
 <body>
 <div id="chestReward" role="dialog" aria-modal="true" aria-labelledby="chestRewardTitle"><div class="chest-reward-card"><div class="chest-reward-label">AQUARIVA • НАГРАДА</div><img id="chestRewardArt" class="chest-reward-art" src="/assets/chests/wooden_chest.webp" alt="Открытый сундук"><h2 id="chestRewardTitle">Сундук открыт!</h2><p class="chest-reward-subtitle">Награда зачислена на ваш баланс</p><div id="chestRewardItems"><div class="chest-reward-item"></div><div class="chest-reward-item"></div></div><button id="chestRewardClose" type="button">Забрать награду</button></div></div>
 <div id="drop"><div class="box"><h2>Поздравляем, вы выиграли сундук!</h2><img class="drop-chest-image" id="dropArt" alt="Выпавший сундук"><b id="dropName"></b>
-<p>В сундуке:</p><p id="dropCoins"></p><p id="dropStars"></p><p id="dropAmount"></p><button id="dropOk">Забрать на склад</button><button id="dropNo" style="display:none">Отказаться от сундука</button></div></div>
+<p>В сундуке:</p><p id="dropCoins"></p><p id="dropAmount"></p><button id="dropOk">Забрать на склад</button><button id="dropNo" style="display:none">Отказаться от сундука</button></div></div>
 <div id="intro"></div><header><span id="lvl"></span><span id="ava"></span><span id="coins"></span></header>
 <section class="page on" id="p-home"><b id="homeLogo" aria-label="AquaRiva">AquaRiva</b><div id="hero"></div><button id="play" aria-label="Играть">Играть</button><button id="addHome" hidden>Добавить на главный экран</button></section>
 <section class="page" id="p-shop"></section>
@@ -1397,10 +1397,7 @@ function showLevelWin(prize,addCoins){
   S.queue.push(t);fill();S.gotFirst=true;S.next=S.wins+6+Math.floor(Math.random()*5);
   $('dropName').textContent=CHESTS[t][0]+' сундук';$('dropArt').src=chestImage(t===0?'wood':t===1?'mythic':'legendary');$('dropNo').style.display='none';$('dropOk').disabled=false;$('dropOk').textContent='Положить на склад';
   $('dropCoins').textContent='Монеты: от '+CHESTS[t][3][0]+' до '+CHESTS[t][3][1];
-  const[v,pc,a,b]=CHESTS[t][4],sure=t===0&&first;
-  $('dropStars').innerHTML=currencyIcon('stars')+' Telegram Stars: '+(sure?'1':'шанс '+STAR_CHANCE+'%')+' (скоро)';
-  $('dropAmount').textContent=sure?'':a?'Если выпадут: '+v+' ('+pc+'%), от '+a+' до '+b+' ('+(100-pc)+'%)':'Если выпадет: 1';
-  $('drop').style.display='flex';
+  $('dropAmount').textContent='';  $('drop').style.display='flex';
  }
  const m=S.hist.length;if(!S.best[S.level]||m<S.best[S.level])S.best[S.level]=m;
  save();hud();$('win').style.display='block';
@@ -2582,16 +2579,12 @@ function showChestReward(reward,chestType='wood'){
  const wrap=$('chestReward'),items=$('chestRewardItems'),art=$('chestRewardArt');if(!wrap||!items)return;
  const data=reward?.claim||reward?.reward||reward||{};
  const coins=Number(data.reward_coins??data.coins??data.reward?.coins??0);
- const stars=Number(data.reward_stars??data.stars??data.reward?.stars??0);
  const safeCoins=Number.isFinite(coins)&&coins>=0?coins:0;
- const safeStars=Number.isFinite(stars)&&stars>=0?stars:0;
  const type=chestType==='normal'?'wood':chestType;
  if(art)art.src=chestImage(type);
  items.textContent='';
  const coin=el('div','',items,'chest-reward-item coin');
  coin.innerHTML='<span class="chest-reward-icon">'+AQUA_COIN_ICON+'</span><span class="chest-reward-name">Aqua Coins</span><b>+'+safeCoins.toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU')+'</b>';
- const star=el('div','',items,'chest-reward-item stars');
- star.innerHTML='<span class="chest-reward-icon">'+TELEGRAM_STARS_ICON+'</span><span class="chest-reward-name">Telegram Stars</span><b>+'+safeStars.toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU')+'</b>';
  wrap.style.display='flex';
 }
 $('chestRewardClose').onclick=()=>{$('chestReward').style.display='none'};
@@ -2608,7 +2601,6 @@ function showChestDrop(drop){
  $('dropArt').src=chestImage(type);$('dropArt').alt=data[0]+' сундук';
  $('dropName').textContent=data[0]+' сундук';
  $('dropCoins').textContent='Монеты: от '+data[3][0]+' до '+data[3][1];
- const starReward=Number(drop.reward_stars)||0;$('dropStars').innerHTML=starReward>0?currencyIcon('stars')+' +'+starReward:'';$('dropStars').style.display=starReward>0?'':'none';
  const pending=drop.status==='pending'||drop.pending===true;
  $('dropAmount').textContent=pending?'Склад заполнен. Сундук ожидает вашего решения.':drop.burned?'Сундук сгорел: свободных ячеек нет.':'Сундук добавлен на ваш склад ('+(drop.occupied??'')+'/'+(drop.capacity??'')+')';
  $('dropOk').textContent=drop.burned?'Понятно':'Положить на склад';
@@ -2619,7 +2611,6 @@ function showChestDrop(drop){
 if(!S.box){ // перенос сундуков из прошлой версии
  S.box=Array(9).fill(null);for(let k=0;k<S.chests;k++)S.box[k]=0;S.slots=Math.max(2,S.chests);save();
 }
-const STAR_CHANCE=20; // шанс Stars из любого сундука, %; самый первый сундук даёт 1 всегда
 const total=()=>S.box.filter(x=>x!==null).length+S.queue.length;
 const limit=()=>Math.min(9,S.slots+3); // 2 слота — 5 сундуков, каждый новый слот +1
 function fill(){ // ждущие сундуки занимают свободные открытые слоты
