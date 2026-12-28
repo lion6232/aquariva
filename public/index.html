@@ -575,6 +575,7 @@ body.h3:not(#_){background-image:linear-gradient(180deg,rgba(1,20,42,.12),rgba(1
 .card{background:rgba(4,30,60,.45);border:0;box-shadow:inset 0 1px 0 rgba(170,235,255,.18)}
 
 /* Premium background shop cards */
+.vial-skin-card .premium-background-preview{height:190px;object-fit:contain;background:rgba(1,16,34,.7)}
 .premium-background-card{display:flex;flex-direction:column;gap:10px;padding:14px!important}
 .premium-background-preview{display:block;width:100%;height:116px;object-fit:cover;object-position:center;border-radius:14px;border:1px solid #7bdfff88;box-shadow:0 4px 14px #0007;transition:height .18s ease}
 .premium-background-preview.is-expanded{height:min(62vh,560px);object-fit:contain;background:#031a33}
@@ -1124,6 +1125,7 @@ function bottleSvg(i,units){
  '<defs><clipPath id="'+uid+'c"><path d="'+clip+'"/></clipPath></defs><defs class="aqDefs">'+toStr(p.defs)+'</defs>'+
  '<image href="'+g.src+'" x="0" y="0" width="'+GW+'" height="'+H+'"/>'+
  '<g id="'+uid+'l" class="aqLiq" opacity=".94" clip-path="url(#'+uid+'c)">'+toStr(p.liquid)+'</g>'+
+ (window.AQUARIVA_VIAL_SKINS&&window.AQUARIVA_VIAL_SKINS[S.skin]?'<image href="'+window.AQUARIVA_VIAL_SKINS[S.skin]+'" x="0" y="0" width="'+GW+'" height="'+H+'" preserveAspectRatio="none"/>':'')+
  '<svg class="aqOver" x="0" y="0" width="'+GW+'" height="'+H+'" viewBox="0 0 120 310" preserveAspectRatio="none" overflow="visible">'+p.overlays+'</svg></svg></div>';
 }
 function draw(i,units,th=0){
@@ -1152,6 +1154,7 @@ function fit(){
 }
 if(window.ResizeObserver)new ResizeObserver(fit).observe(field);
 function build(){
+ if(String(S.skin||'').startsWith('vial_')&&!window.AQUARIVA_VIAL_SKINS[S.skin]){ensureVialSkins().then(()=>build()).catch(e=>{const m=$('msg');if(m)m.textContent=e.message});return}
  sel=-1;field.innerHTML='';V3=[];
  if(!S.hide)S.hide=freshHide();
  const n=S.B.length,cols=n<=5?n:Math.ceil(n/2),rows=Math.ceil(n/cols);
@@ -1433,6 +1436,48 @@ $('hint').onclick=async()=>{
 /* ---- Вкладки ---- */
 const THEMES={lagoon:['Лагуна','#17606b','#082a3a'],sunset:['Закат','#8a3f68','#2b1744'],forest:['Лес','#2f6b3f','#0c2b22']};
 const SKINS={ice:['Лёд',0xbff4ff],gold:['Золото',0xffd36b],rose:['Роза',0xff9ccb],emerald:['Изумруд',0x6dffb0]};
+const VIAL_SKINS=[
+ {id:'vial_01',file:'aquariva_skin_01_golden_royal.webp',name:'Золотой королевский',price:600},
+ {id:'vial_02',file:'aquariva_skin_02_pink_flowers.webp',name:'Розовые цветы',price:800},
+ {id:'vial_03',file:'aquariva_skin_03_emerald_vine.webp',name:'Изумрудная лоза',price:1000},
+ {id:'vial_04',file:'aquariva_skin_04_ice_crystals.webp',name:'Ледяные кристаллы',price:1200},
+ {id:'vial_05',file:'aquariva_skin_05_fire_no_cork.webp',name:'Пламенный',price:1400}
+];
+window.AQUARIVA_VIAL_SKINS=window.AQUARIVA_VIAL_SKINS||{};
+let vialSkinLoadPromise=null;
+async function ensureVialSkins(){
+ if(VIAL_SKINS.every(x=>window.AQUARIVA_VIAL_SKINS[x.id]))return window.AQUARIVA_VIAL_SKINS;
+ if(vialSkinLoadPromise)return vialSkinLoadPromise;
+ vialSkinLoadPromise=(async()=>{
+  const response=await fetch('/assets/vial-skins/AquaRiva_5_vial_skins.zip',{cache:'force-cache'});
+  if(!response.ok)throw new Error('Архив пяти скинов колб не загружен');
+  const bytes=new Uint8Array(await response.arrayBuffer()),view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  let offset=0,found=0;
+  while(offset+30<=bytes.length&&view.getUint32(offset,true)===0x04034b50){
+   const method=view.getUint16(offset+8,true),compressedSize=view.getUint32(offset+18,true);
+   const nameLength=view.getUint16(offset+26,true),extraLength=view.getUint16(offset+28,true);
+   const name=new TextDecoder().decode(bytes.subarray(offset+30,offset+30+nameLength));
+   const start=offset+30+nameLength+extraLength,end=start+compressedSize;
+   if(end>bytes.length)throw new Error('Повреждён архив скинов колб');
+   const match=name.match(/aquariva_skin_0([1-5])_[^/]+\.webp$/);
+   if(match){
+    const compressed=bytes.subarray(start,end);
+    let imageBytes;
+    if(method===0)imageBytes=compressed;
+    else if(method===8&&typeof DecompressionStream!=='undefined'){
+     const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+     imageBytes=new Uint8Array(await new Response(stream).arrayBuffer());
+    }else throw new Error('Браузер не поддерживает распаковку архива скинов');
+    const id='vial_0'+match[1];
+    window.AQUARIVA_VIAL_SKINS[id]=URL.createObjectURL(new Blob([imageBytes],{type:'image/webp'}));found++;
+   }
+   offset=end;
+  }
+  if(found!==5)throw new Error('В архиве должно быть ровно пять изображений скинов');
+  return window.AQUARIVA_VIAL_SKINS;
+ })().catch(error=>{vialSkinLoadPromise=null;throw error});
+ return vialSkinLoadPromise;
+}
 function renderTelegramAvatar(){const box=$('ava');if(!box)return;box.replaceChildren();const user=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;const photo=user&&typeof user.photo_url==='string'?user.photo_url:'';if(photo){const img=document.createElement('img');img.alt='Фото профиля Telegram';img.referrerPolicy='no-referrer';img.src=photo;img.onerror=()=>{box.textContent=((user.first_name||user.username||'A').trim().charAt(0)||'A').toUpperCase()};box.append(img)}else if(user){const name=[user.first_name,user.last_name].filter(Boolean).join(' ').trim();box.textContent=(name||user.username||'A').charAt(0).toUpperCase()}else box.textContent=''}
 function theme(){const t=THEMES[S.theme]||THEMES.lagoon;const skin=(SKINS[S.skin]||SKINS.ice)[1];document.body.style.setProperty('--aq-glass','#'+skin.toString(16).padStart(6,'0'));renderTelegramAvatar();document.body.style.setProperty('--tint',S.theme==='lagoon'||!THEMES[S.theme]?'linear-gradient(#001a3a29,#000d2599)':`linear-gradient(${t[1]}99,${t[2]}cc)`);const bg=(S.backgroundId&&/^background_0[1-8]$/.test(S.backgroundId))?'/assets/premium-backgrounds/'+S.backgroundId+'.webp':'';const image=bg?`url('${bg}')`:'';document.body.classList.toggle('premiumBg',!!bg);if(bg)document.body.style.setProperty('--tint','linear-gradient(#001a3a0d,#000d2540)');document.body.style.setProperty('background-image',image,'important')}
 function el(tag,text,parent,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
@@ -1609,9 +1654,33 @@ const pages={
   row(p,'Фоны колб','Открыть',()=>show('skins'));
  },
  skins(p){
-  el('h2','Фоны колб',p);
+  el('h2','Скины колб',p);
   row(p,'Вернуться в магазин','Назад',()=>show('shop'));
-  for(const[k,t]of Object.entries(SKINS))item(p,'skins','skin',k,t[0],'skins');
+  const loading=el('div','Распаковываю пять скинов колб…',p,'card');
+  ensureVialSkins().then(urls=>{
+   loading.remove();
+   VIAL_SKINS.forEach(item=>{
+    const owned=(S.serverCosmetics||[]).includes('cosmetic_'+item.id);
+    const selected=S.skin===item.id;
+    const card=el('div','',p,'card premium-background-card vial-skin-card');
+    el('b',item.name,card);
+    const preview=el('img','',card,'premium-background-preview');
+    preview.src=urls[item.id];preview.alt=item.name;preview.loading='lazy';
+    const actions=el('div','',card,'premium-background-actions');
+    const previewButton=el('button','Предпросмотр',actions);
+    previewButton.onclick=()=>{const expanded=preview.classList.toggle('is-expanded');previewButton.textContent=expanded?'Свернуть':'Предпросмотр'};
+    const choose=el('button',selected?'Выбран':owned?'Применить':'Купить · '+item.price.toLocaleString('ru-RU')+' монет',actions);
+    choose.disabled=selected||(!owned&&S.coins<item.price)||!serverReady;
+    choose.onclick=async()=>{
+     choose.disabled=true;
+     try{
+      if(!owned)await serverCosmetic(item.id,item.price);
+      S.skin=item.id;if(!S.skins.includes(item.id))S.skins.push(item.id);
+      save();theme();build();show('skins');
+     }catch(error){alert(error.message);choose.disabled=false}
+    };
+   });
+  }).catch(error=>{loading.textContent=error.message});
  },
  themes(p){
   el('h2','Премиальные фоны игры',p);
