@@ -2045,7 +2045,9 @@ function promo(){
  el('button',t[8],box,'promoPlay').onclick=()=>{S.intro=true;save();o.style.display='none';o.classList.remove('promo')};
 }
 /* ---- Языки: ru — исходный, # — число ---- */
-const DICT={};`Ежедневная награда|Щоденна нагорода|Daily reward
+const DICT={};`Aqua Coins|Aqua Coins|Aqua Coins
+Звёзды|Зірки|Stars
+Ежедневная награда|Щоденна нагорода|Daily reward
 Награда уже получена. Приходите завтра|Нагороду вже отримано. Приходьте завтра|Already claimed. Come back tomorrow
 Фоны колб|Фони колб|Flask styles
 Аватары|Аватари|Avatars
@@ -2579,17 +2581,22 @@ function showChestReward(reward,chestType='wood'){
  const wrap=$('chestReward'),items=$('chestRewardItems'),art=$('chestRewardArt');if(!wrap||!items)return;
  const data=reward?.claim||reward?.reward||reward||{};
  const coins=Number(data.reward_coins??data.coins??data.reward?.coins??0);
+ const stars=Number(data.reward_stars??data.stars??data.reward?.stars??0);
  const safeCoins=Number.isFinite(coins)&&coins>=0?coins:0;
+ const safeStars=Number.isFinite(stars)&&stars>=0?stars:0;
  const type=chestType==='normal'?'wood':chestType;
  if(art)art.src=chestImage(type);
  items.textContent='';
+ const fmt=n=>n.toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU');
  const coin=el('div','',items,'chest-reward-item coin');
- coin.innerHTML='<span class="chest-reward-icon">'+AQUA_COIN_ICON+'</span><span class="chest-reward-name">Aqua Coins</span><b>+'+safeCoins.toLocaleString(S.lang==='uk'?'uk-UA':S.lang==='en'?'en-US':'ru-RU')+'</b>';
+ coin.innerHTML='<span class="chest-reward-icon">'+AQUA_COIN_ICON+'</span><span class="chest-reward-name">'+tr('Aqua Coins')+'</span><b>+'+fmt(safeCoins)+'</b>';
+ const star=el('div','',items,'chest-reward-item stars');
+ star.innerHTML='<span class="chest-reward-icon">'+TELEGRAM_STARS_ICON+'</span><span class="chest-reward-name">'+tr('Звёзды')+'</span><b>'+fmt(safeStars)+'</b>';
  wrap.style.display='flex';
 }
 $('chestRewardClose').onclick=()=>{$('chestReward').style.display='none'};
 $('chestReward').addEventListener('click',e=>{if(e.target===$('chestReward'))$('chestReward').style.display='none'});
-const CHESTS=[['Деревянный',1,'#a8692f',[10,40],[1,100]],['Мифический',6,'#8b45d6',[35,90],[1,95,3,5]],['Легендарный',12,'#e8a417',[70,150],[1,95,10,5]]];
+const CHESTS=[['Деревянный',1,'#a8692f',[10,40]],['Мифический',6,'#8b45d6',[35,90]],['Легендарный',12,'#e8a417',[70,150]]];
 const chestImage=type=>'/assets/chests/'+({wood:'wooden_chest.webp',normal:'wooden_chest.webp',mythic:'mythic_chest.webp',legendary:'legendary_chest.webp'}[type]||'wooden_chest.webp');
 let activeChestDrop=null;
 function showChestDrop(drop){
