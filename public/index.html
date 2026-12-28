@@ -2608,7 +2608,7 @@ function showChestDrop(drop){
  $('dropArt').src=chestImage(type);$('dropArt').alt=data[0]+' сундук';
  $('dropName').textContent=data[0]+' сундук';
  $('dropCoins').textContent='Монеты: от '+data[3][0]+' до '+data[3][1];
- $('dropStars').textContent='Награда Stars определяется при открытии сундука';
+ const starReward=Number(drop.reward_stars)||0;$('dropStars').innerHTML=starReward>0?currencyIcon('stars')+' +'+starReward:'';$('dropStars').style.display=starReward>0?'':'none';
  const pending=drop.status==='pending'||drop.pending===true;
  $('dropAmount').textContent=pending?'Склад заполнен. Сундук ожидает вашего решения.':drop.burned?'Сундук сгорел: свободных ячеек нет.':'Сундук добавлен на ваш склад ('+(drop.occupied??'')+'/'+(drop.capacity??'')+')';
  $('dropOk').textContent=drop.burned?'Понятно':'Положить на склад';
