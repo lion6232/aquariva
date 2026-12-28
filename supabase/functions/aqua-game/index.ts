@@ -265,7 +265,7 @@ Deno.serve(async req => {
     }
     return reply({error:"Complete levels in order",current_level:progressBefore.current_level},409);
   }
-  const reward=tier(level)===2?10:tier(level)===1?40:25;
+  const reward=25;
   const {data:completion,error:completionError}=await db.rpc("complete_aquariva_level_fast",{
     p_player_id:player.id,p_level_number:level,p_moves:validation.moveCount,p_reward:reward
   });
