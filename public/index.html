@@ -1901,13 +1901,53 @@ const pages={
   
  },
  top(p,world){
+  const request=(Number(p.dataset.ratingRequest)||0)+1;
+  p.dataset.ratingRequest=String(request);
   el('h2','Рейтинг',p);
   const sw=el('div','',p,'card');
   [['Мой',false],['Мировой',true]].forEach(([t,w])=>{const b=el('button',t,sw);b.disabled=!!world===w;b.onclick=()=>show('top',w)});
-  if(world)return
-  const list=Object.entries(S.best).sort((a,b)=>b[0]-a[0]).slice(0,30);
-  if(!list.length)row(p,'Пройдите уровень, и здесь появится рекорд.');
-  list.forEach(([l,m])=>row(p,'Уровень '+l+': ходов '+m));
+  if(!world){
+   const list=Object.entries(S.best).sort((a,b)=>Number(b[0])-Number(a[0])).slice(0,30);
+   if(!list.length)row(p,'Пройдите уровень, и здесь появится рекорд.');
+   list.forEach(([l,m])=>row(p,'Уровень '+l+': ходов '+m));
+   return;
+  }
+  row(p,'Загружаем мировой рейтинг…');
+  (async()=>{
+   try{
+    if(!tg||!tg.initData)throw new Error('Откройте игру через Telegram, чтобы увидеть мировой рейтинг.');
+    const data=await serverCall('social',{initData:tg.initData,action:'overview'});
+    if(p.dataset.ratingRequest!==String(request)||!p.classList.contains('on'))return;
+    p.textContent='';
+    el('h2','Рейтинг',p);
+    const tabs=el('div','',p,'card');
+    [['Мой',false],['Мировой',true]].forEach(([t,w])=>{const b=el('button',t,tabs);b.disabled=!!world===w;b.onclick=()=>show('top',w)});
+    const entries=Array.isArray(data.leaderboard)?data.leaderboard:[];
+    const own=Number(data.ownRank);
+    const mine=el('div','',p,'card rating-own');
+    el('strong','Ваше место',mine);
+    el('b',Number.isInteger(own)&&own>0?'#'+own:'За пределами топ-50',mine);
+    const ownLevel=Number(data.progress?.best_level||data.progress?.current_level||1);
+    el('span','Уровень '+ownLevel,mine);
+    el('h3','Топ игроков',p);
+    if(!entries.length){row(p,'Пока нет игроков в мировом рейтинге.');return}
+    entries.forEach((item,index)=>{
+     const rank=Number(item.rank)||index+1;
+     const card=el('div','',p,'card rating-row'+(Number(data.ownRank)===rank?' is-current':''));
+     el('b','#'+rank,card);
+     el('span',String(item.name||'Player'),card);
+     el('strong','Уровень '+(Number(item.level)||1),card);
+    });
+   }catch(error){
+    if(p.dataset.ratingRequest!==String(request)||!p.classList.contains('on'))return;
+    p.textContent='';
+    el('h2','Рейтинг',p);
+    const tabs=el('div','',p,'card');
+    [['Мой',false],['Мировой',true]].forEach(([t,w])=>{const b=el('button',t,tabs);b.disabled=!!world===w;b.onclick=()=>show('top',w)});
+    row(p,'Не удалось загрузить мировой рейтинг. Попробуйте ещё раз.','Повторить',()=>show('top',true));
+    console.error('AquaRiva world leaderboard:',error);
+   }
+  })();
  },
  me(p){
   const u=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user;
@@ -2426,6 +2466,13 @@ DICT["Перемешать не получилось, монеты не спис
 DICT["Перемешивание доступно после Rewarded-рекламы в Telegram"]={uk:"Перемішування доступне після Rewarded-реклами в Telegram",en:"Shuffle is available after a rewarded ad in Telegram"};
 DICT["Внутренний баланс"]={uk:"Внутрішній баланс",en:"Internal balance"};
 DICT["Мировой"]={uk:"Світовий",en:"Global"};
+DICT["Загружаем мировой рейтинг…"]={uk:"Завантажуємо світовий рейтинг…",en:"Loading global leaderboard…"};
+DICT["Ваше место"]={uk:"Ваше місце",en:"Your rank"};
+DICT["За пределами топ-50"]={uk:"Поза межами топ-50",en:"Outside the top 50"};
+DICT["Топ игроков"]={uk:"Топ гравців",en:"Top players"};
+DICT["Пока нет игроков в мировом рейтинге."]={uk:"Поки немає гравців у світовому рейтингу.",en:"There are no players in the global leaderboard yet."};
+DICT["Не удалось загрузить мировой рейтинг. Попробуйте ещё раз."]={uk:"Не вдалося завантажити світовий рейтинг. Спробуйте ще раз.",en:"Could not load the global leaderboard. Please try again."};
+DICT["Откройте игру через Telegram, чтобы увидеть мировой рейтинг."]={uk:"Відкрийте гру через Telegram, щоб побачити світовий рейтинг.",en:"Open the game in Telegram to view the global leaderboard."};
 DICT["Мой"]={uk:"Мій",en:"My score"};
 DICT["50 звёзд за одну заявку"]={uk:"50 зірок за одну заявку",en:"50 Stars per request"};
 DICT["Ожидает проверки"]={uk:"Очікує перевірки",en:"Pending review"};
