@@ -10,7 +10,7 @@ async function verify(initData:string,token:string):Promise<Record<string,string
  const authDate=Number(p.get("auth_date")),now=Math.floor(Date.now()/1000);
  if(!Number.isInteger(authDate)||authDate>now+60||now-authDate>86400)return null;
  const check=[...p.entries()].filter(([k])=>k!=="hash").sort(([a],[b])=>a<b?-1:a>b?1:0).map(([k,v])=>k+"="+v).join("\n");
- const secret=await hmac(new TextEncoder().encode(token),"WebAppData"),calc=hex(await hmac(secret,check));
+ const secret=await hmac(new TextEncoder().encode("WebAppData"),token),calc=hex(await hmac(secret,check));
  const a=new TextEncoder().encode(calc),b=new TextEncoder().encode(hash.toLowerCase());if(a.length!==b.length)return null;
  let mismatch=0;for(let i=0;i<a.length;i++)mismatch|=a[i]^b[i];return mismatch===0?Object.fromEntries(p.entries()):null;
 }
