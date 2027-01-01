@@ -1484,9 +1484,23 @@ $('undo').onclick=async()=>{
 $('small').onclick=async()=>{try{if(!await completeBoardAd('small_tube'))return;S.small=S.B.length;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:2});S.B.push([]);save();build()}catch(e){$('msg').textContent=ruError(e.message)||'Не удалось получить баночку'}};
 $('add').onclick=async()=>{try{if(!await completeBoardAd('extra_tube'))return;S.extra=true;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:S.capacity||4});S.B.push([]);save();build()}catch(e){$('msg').textContent=ruError(e.message)||'Не удалось получить колбу'}};
 $('hint').onclick=async()=>{
- try{const refMove=solutionHint(S.B.map(b=>b.slice()));const path=refMove?[refMove]:solve(S.B.map(b=>b.slice()));if(!path)throw new Error('Подсказка для текущего состояния не найдена');const move={from:path[0][0],to:path[0][1]};
-  if(!await completeBoardAd('hint'))return;save();hud();select(move.from);$('msg').textContent='Перелейте поднятую колбу в колбу № '+(move.to+1)+' (слева направо)';
- }catch(e){$('msg').textContent=ruError(e.message)}
+ const button=$('hint');
+ if(button.disabled||adBusy)return;
+ button.disabled=true;
+ $('msg').textContent='Подготавливаем рекламу…';
+ try{
+  const refMove=solutionHint(S.B.map(b=>b.slice()));
+  const path=refMove?[refMove]:solve(S.B.map(b=>b.slice()));
+  if(!path)throw new Error('Подсказка для текущего состояния не найдена');
+  const move={from:path[0][0],to:path[0][1]};
+  if(!await completeBoardAd('hint'))return;
+  save();hud();select(move.from);
+  $('msg').textContent='Перелейте поднятую колбу в колбу № '+(move.to+1)+' (слева направо)';
+ }catch(e){
+  $('msg').textContent=ruError(e.message)||'Не удалось запустить рекламу. Попробуйте ещё раз.';
+ }finally{
+  button.disabled=false;
+ }
 };
 /* ---- Вкладки ---- */
 const THEMES={lagoon:['Лагуна','#17606b','#082a3a'],sunset:['Закат','#8a3f68','#2b1744'],forest:['Лес','#2f6b3f','#0c2b22']};
@@ -1553,23 +1567,34 @@ let ad,adsgramLoadPromise,adBusy=false;
 function ensureAdsgram(){
  if(window.Adsgram)return Promise.resolve();
  if(!adsgramLoadPromise)adsgramLoadPromise=new Promise((resolve,reject)=>{
+  // Не удаляем уже вставленный SDK: он может ещё загружаться.
   let script=document.querySelector('script[data-adsgram-sdk]');
-  if(script){script.remove();script=null}
-  script=document.createElement('script');script.src='https://sad.adsgram.ai/js/sad.min.js';script.dataset.adsgramSdk='1';script.async=true;
+  if(!script){
+   script=document.createElement('script');
+   script.src='https://sad.adsgram.ai/js/sad.min.js';
+   script.dataset.adsgramSdk='1';
+   script.async=true;
+  }
   let settled=false;
   const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);if(error){adsgramLoadPromise=null;reject(error)}else resolve()};
   const timer=setTimeout(()=>finish(new Error('AdsGram SDK не загрузился за 8 секунд')),8000);
+  if(window.Adsgram){finish();return}
   script.addEventListener('load',()=>window.Adsgram?finish():finish(new Error('AdsGram SDK не загрузился')),{once:true});
   script.addEventListener('error',()=>finish(new Error('Не удалось загрузить AdsGram SDK')),{once:true});
-  document.head.append(script);
+  if(!script.isConnected)document.head.append(script);
  });
  return adsgramLoadPromise;
 }
+// Начинаем прогрев SDK сразу при запуске игры, а не в момент нажатия.
+const adsgramWarmup=ensureAdsgram();
+adsgramWarmup.catch(error=>console.warn('AdsGram preload failed:',error));
 async function watchAd(rewardKey){
  if(!['hint','extra_tube','small_tube','mix','undo'].includes(rewardKey))throw new Error('Неизвестная игровая награда');
  if(adBusy)throw new Error('Дождитесь завершения текущего рекламного показа');
  if(!serverRequired||!tg||!tg.initData)throw new Error('Откройте игру через Telegram для получения награды');
- if(!window.Adsgram)throw new Error('AdsGram SDK ещё загружается. Повторите нажатие через секунду.');
+ // SDK обычно уже прогрет при запуске. Если сеть задержала загрузку — дожидаемся её.
+ if(!window.Adsgram)await ensureAdsgram();
+ if(!window.Adsgram)throw new Error('AdsGram SDK не загрузился. Проверьте соединение и повторите попытку.');
  adBusy=true;
  let showPromise;
  try{
