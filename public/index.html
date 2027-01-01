@@ -1616,7 +1616,7 @@ function showAdsgramWithTimeout(controller){
   }
   const timer=setTimeout(()=>{
    if(!started)finish(new Error('AdsGram не начал показ за 15 секунд. Возможно, сейчас нет доступной рекламы.'));
-  },15000);
+  },7000);
   let promise;
   try{promise=controller.show()}catch(error){finish(error);return}
   Promise.resolve(promise).then(value=>finish(null,value),error=>finish(error));
@@ -1637,12 +1637,17 @@ async function watchAd(rewardKey){
   showPromise=showAdsgramWithTimeout(ad);
  }catch(error){adBusy=false;throw error}
  try{
-  const request=requestId();
-  const started=await serverCall('shop',{initData:tg.initData,action:'start_ad_session',requestId:request,rewardKey});
-  const sessionId=started.session?.session_id;
-  if(!sessionId||started.session?.reward_key!==rewardKey)throw new Error('Не удалось создать сессию нужной награды');
-  await serverCall('shop',{initData:tg.initData,action:'extend_ad_session',sessionId});
-  const result=await showPromise;
+  // Запускаем серверную сессию параллельно с рекламой: не заставляем пользователя
+  // ждать два последовательных сетевых запроса после нажатия.
+  const sessionPromise=(async()=>{
+   const request=requestId();
+   const started=await serverCall('shop',{initData:tg.initData,action:'start_ad_session',requestId:request,rewardKey});
+   const sessionId=started.session?.session_id;
+   if(!sessionId||started.session?.reward_key!==rewardKey)throw new Error('Не удалось создать сессию нужной награды');
+   await serverCall('shop',{initData:tg.initData,action:'extend_ad_session',sessionId});
+   return sessionId;
+  })();
+  const [sessionId,result]=await Promise.all([sessionPromise,showPromise]);
   if(!result||result.done!==true||result.error)throw new Error(result?.description||'Реклама не была просмотрена полностью');
   let verified=null;
   for(let attempt=0;attempt<16;attempt++){
