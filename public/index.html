@@ -1477,14 +1477,14 @@ $('restart').onclick=()=>{
 };
 $('undo').onclick=async()=>{
  if(!S.hist.length)return;
- try{await completeBoardAd('undo');S.B=S.hist.pop();if(Array.isArray(S.serverMoves)&&S.serverMoves.length)S.serverMoves.pop();S.turn=Math.max(0,(S.turn||0)-1);while(S.B.length<V3.length)S.B.push([]);save();build()}
+ try{if(!await completeBoardAd('undo'))return;S.B=S.hist.pop();if(Array.isArray(S.serverMoves)&&S.serverMoves.length)S.serverMoves.pop();S.turn=Math.max(0,(S.turn||0)-1);while(S.B.length<V3.length)S.B.push([]);save();build()}
  catch(e){$('msg').textContent=ruError(e.message)||'Не удалось получить отмену'}
 };
-$('small').onclick=async()=>{try{await completeBoardAd('small_tube');S.small=S.B.length;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:2});S.B.push([]);save();build()}catch(e){$('msg').textContent=ruError(e.message)||'Не удалось получить баночку'}};
-$('add').onclick=async()=>{try{await completeBoardAd('extra_tube');S.extra=true;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:S.capacity||4});S.B.push([]);save();build()}catch(e){$('msg').textContent=ruError(e.message)||'Не удалось получить колбу'}};
+$('small').onclick=async()=>{try{if(!await completeBoardAd('small_tube'))return;S.small=S.B.length;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:2});S.B.push([]);save();build()}catch(e){$('msg').textContent=ruError(e.message)||'Не удалось получить баночку'}};
+$('add').onclick=async()=>{try{if(!await completeBoardAd('extra_tube'))return;S.extra=true;S.serverExtraTubes=S.serverExtraTubes||[];S.serverExtraTubes.push({index:S.B.length,capacity:S.capacity||4});S.B.push([]);save();build()}catch(e){$('msg').textContent=ruError(e.message)||'Не удалось получить колбу'}};
 $('hint').onclick=async()=>{
  try{const refMove=solutionHint(S.B.map(b=>b.slice()));const path=refMove?[refMove]:solve(S.B.map(b=>b.slice()));if(!path)throw new Error('Подсказка для текущего состояния не найдена');const move={from:path[0][0],to:path[0][1]};
-  await completeBoardAd('hint');save();hud();select(move.from);$('msg').textContent='Перелейте поднятую колбу в колбу № '+(move.to+1)+' (слева направо)';
+  if(!await completeBoardAd('hint'))return;save();hud();select(move.from);$('msg').textContent='Перелейте поднятую колбу в колбу № '+(move.to+1)+' (слева направо)';
  }catch(e){$('msg').textContent=ruError(e.message)}
 };
 /* ---- Вкладки ---- */
@@ -2741,7 +2741,7 @@ $('mix').onclick=async()=>{
  const old=S.B,keep=b=>!b.length||done(b);let shuffled=null;
  for(let t=0;t<40;t++){const u=old.filter(b=>!keep(b)).flat();for(let i=u.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[u[i],u[j]]=[u[j],u[i]]}const B=old.map(b=>keep(b)?b.slice():u.splice(0,b.length));if(!solved(B)&&solve(B)){shuffled=B;break}}
  if(!shuffled){$('msg').textContent='Перемешать не получилось, монеты не списаны';return}
- try{if(serverRequired)await completeBoardAd('mix');else throw new Error('Перемешивание доступно после Rewarded-рекламы в Telegram');S.B=shuffled;S.hist=[];S.serverMoves=S.serverMoves||[];S.serverMoves.push({type:'mix',board:shuffled.map(t=>t.slice())});S.serverTrackable=true;S.hide=null;save();build()}catch(e){$('msg').textContent=ruError(e.message)}
+ try{if(serverRequired){if(!await completeBoardAd('mix'))return}else throw new Error('Перемешивание доступно после Rewarded-рекламы в Telegram');S.B=shuffled;S.hist=[];S.serverMoves=S.serverMoves||[];S.serverMoves.push({type:'mix',board:shuffled.map(t=>t.slice())});S.serverTrackable=true;S.hide=null;save();build()}catch(e){$('msg').textContent=ruError(e.message)}
 };
 addEventListener('resize',()=>fit());
 setTimeout(()=>['main','profile','rating','shop'].forEach(n=>{new Image().src='/assets/tab-backgrounds/bg_'+n+'.webp'}),1500);
