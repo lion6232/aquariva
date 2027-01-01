@@ -1585,9 +1585,11 @@ function ensureAdsgram(){
  });
  return adsgramLoadPromise;
 }
-// Начинаем прогрев SDK сразу при запуске игры, а не в момент нажатия.
-const adsgramWarmup=ensureAdsgram();
-adsgramWarmup.catch(error=>console.warn('AdsGram preload failed:',error));
+// Загружаем SDK и заранее создаём AdController при запуске игры.
+// Сам рекламный ролик AdsGram загружает только при show(), отдельного preload API нет.
+const adsgramWarmup=ensureAdsgram().then(()=>{
+ if(window.Adsgram&&!ad)ad=window.Adsgram.init({blockId:AD_BLOCK_ID});
+}).catch(error=>console.warn('AdsGram preload failed:',error));
 function showAdsgramWithTimeout(controller){
  // Не прерываем show() собственным таймером: AdsGram сам завершает
  // Promise при показе, ошибке или отсутствии рекламного баннера.
