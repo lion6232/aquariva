@@ -1611,7 +1611,7 @@ function showAdsgramWithTimeout(controller){
    controller.addEventListener('onStart',onStart);
    controller.addEventListener('onError',onError);
    controller.addEventListener('onBannerNotFound',onBannerNotFound);
-   loadTimer=setTimeout(()=>fail('Реклама не загрузилась за 12 секунд. Попробуйте ещё раз.'),12000);
+   loadTimer=setTimeout(()=>fail('Реклама не загрузилась за 5 секунд. Попробуйте ещё раз.'),5000);
    // show() вызывается синхронно внутри обработчика нажатия.
    controller.show().then(result=>finish(resolve,result)).catch(error=>finish(reject,new Error(error?.description||'Не удалось загрузить рекламу. Попробуйте ещё раз.')));
   }catch(error){finish(reject,error)}
