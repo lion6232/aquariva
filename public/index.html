@@ -1568,7 +1568,7 @@ function ensureAdsgram(){
  if(window.Adsgram)return Promise.resolve();
  if(!adsgramLoadPromise)adsgramLoadPromise=new Promise((resolve,reject)=>{
   // Не удаляем уже вставленный SDK: он может ещё загружаться.
-  let script=document.querySelector('script[data-adsgram-sdk]');
+  let script=document.querySelector('script[src*="sad.adsgram.ai/js/sad.min.js"]');
   if(!script){
    script=document.createElement('script');
    script.src='https://sad.adsgram.ai/js/sad.min.js';
@@ -1589,33 +1589,9 @@ function ensureAdsgram(){
 const adsgramWarmup=ensureAdsgram();
 adsgramWarmup.catch(error=>console.warn('AdsGram preload failed:',error));
 function showAdsgramWithTimeout(controller){
- return new Promise((resolve,reject)=>{
-  let settled=false,loadTimer=null,playTimer=null;
-  const cleanup=()=>{
-   clearTimeout(loadTimer);clearTimeout(playTimer);
-   for(const [event,handler] of [['onStart',onStart],['onError',onError],['onBannerNotFound',onBannerNotFound]])try{controller.removeEventListener(event,handler)}catch(e){}
-  };
-  const fail=(message)=>{
-   if(settled)return;settled=true;cleanup();
-   try{controller.destroy()}catch(e){}
-   reject(new Error(message));
-  };
-  const finish=(fn,value)=>{if(settled)return;settled=true;cleanup();fn(value)};
-  const onStart=()=>{
-   clearTimeout(loadTimer);
-   playTimer=setTimeout(()=>fail('Реклама слишком долго воспроизводится. Попробуйте ещё раз.'),90000);
-  };
-  const onError=()=>fail('AdsGram не смог загрузить или воспроизвести рекламу.');
-  const onBannerNotFound=()=>fail('Сейчас нет доступной рекламы. Попробуйте позже.');
-  try{
-   controller.addEventListener('onStart',onStart);
-   controller.addEventListener('onError',onError);
-   controller.addEventListener('onBannerNotFound',onBannerNotFound);
-   loadTimer=setTimeout(()=>fail('Реклама не загрузилась за 5 секунд. Попробуйте ещё раз.'),5000);
-   // show() вызывается синхронно внутри обработчика нажатия.
-   controller.show().then(result=>finish(resolve,result)).catch(error=>finish(reject,new Error(error?.description||'Не удалось загрузить рекламу. Попробуйте ещё раз.')));
-  }catch(error){finish(reject,error)}
- });
+ // Не прерываем show() собственным таймером: AdsGram сам завершает
+ // Promise при показе, ошибке или отсутствии рекламного баннера.
+ return controller.show();
 }
 async function watchAd(rewardKey){
  if(!['hint','extra_tube','small_tube','mix','undo'].includes(rewardKey))throw new Error('Неизвестная игровая награда');
