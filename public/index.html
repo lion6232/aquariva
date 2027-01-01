@@ -1460,7 +1460,7 @@ async function nextLevel(){
  $('win').style.display='none';
  if(!shouldShowAd){go();return}
  levelAdBusy=true;$('next').disabled=true;
- const deadline=Date.now()+5000;
+ const deadline=Date.now()+2000;
  try{
   await withAdsDeadline(ensureAdsgram(),deadline);
   if(!window.Adsgram)throw new Error('Реклама не загружена');
@@ -1615,7 +1615,12 @@ function showAdsgramWithTimeout(controller,timeoutMs=5000){
   const finish=(error,value)=>{
    if(settled)return;
    settled=true;cleanup();
-   if(error)reject(error);else resolve(value);
+   if(error){
+    // AdsGram не отменяет show() обычным тайм-аутом: destroy() останавливает
+    // запоздавший показ, чтобы реклама не выскакивала уже на следующем уровне.
+    if(!started){try{controller.destroy()}catch(e){}}
+    reject(error);
+   }else resolve(value);
   };
   const handlers={
    onStart:()=>{started=true;clearTimeout(timer)},
