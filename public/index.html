@@ -1589,9 +1589,38 @@ function ensureAdsgram(){
 const adsgramWarmup=ensureAdsgram();
 adsgramWarmup.catch(error=>console.warn('AdsGram preload failed:',error));
 function showAdsgramWithTimeout(controller){
- // Не прерываем show() собственным таймером: AdsGram сам завершает
- // Promise при показе, ошибке или отсутствии рекламного баннера.
- return controller.show();
+ // Ограничиваем только ожидание начала показа. Сам просмотр не ограничиваем.
+ return new Promise((resolve,reject)=>{
+  let settled=false,started=false;
+  const events=['onStart','onBannerNotFound','onError','onTooLongSession','onNonStopShow'];
+  const cleanup=()=>{
+   clearTimeout(timer);
+   for(const name of events){
+    try{controller.removeEventListener(name,handlers[name])}catch(e){}
+   }
+  };
+  const finish=(error,value)=>{
+   if(settled)return;
+   settled=true;cleanup();
+   if(error)reject(error);else resolve(value);
+  };
+  const handlers={
+   onStart:()=>{started=true;clearTimeout(timer)},
+   onBannerNotFound:()=>finish(new Error('AdsGram: рекламный баннер сейчас не найден')),
+   onError:()=>finish(new Error('AdsGram: ошибка загрузки или показа рекламы')),
+   onTooLongSession:()=>finish(new Error('AdsGram: рекламная сессия слишком долгая. Перезапустите игру')),
+   onNonStopShow:()=>finish(new Error('AdsGram: слишком частые запросы рекламы'))
+  };
+  for(const name of events){
+   try{controller.addEventListener(name,handlers[name])}catch(e){}
+  }
+  const timer=setTimeout(()=>{
+   if(!started)finish(new Error('AdsGram не начал показ за 15 секунд. Возможно, сейчас нет доступной рекламы.'));
+  },15000);
+  let promise;
+  try{promise=controller.show()}catch(error){finish(error);return}
+  Promise.resolve(promise).then(value=>finish(null,value),error=>finish(error));
+ });
 }
 async function watchAd(rewardKey){
  if(!['hint','extra_tube','small_tube','mix','undo'].includes(rewardKey))throw new Error('Неизвестная игровая награда');
