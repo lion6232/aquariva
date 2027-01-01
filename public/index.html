@@ -1582,7 +1582,7 @@ function ensureAdsgram(){
   }
   let settled=false;
   const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);if(error){adsgramLoadPromise=null;reject(error)}else resolve()};
-  const timer=setTimeout(()=>finish(new Error('Реклама не загружена')),8000);
+  const timer=setTimeout(()=>finish(new Error('Реклама не загружена')),5000);
   if(window.Adsgram){finish();return}
   script.addEventListener('load',()=>window.Adsgram?finish():finish(new Error('AdsGram SDK не загрузился')),{once:true});
   script.addEventListener('error',()=>finish(new Error('Не удалось загрузить AdsGram SDK')),{once:true});
