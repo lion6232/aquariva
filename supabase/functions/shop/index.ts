@@ -103,6 +103,13 @@ Deno.serve(async req=>{
   if(error){console.error("Rewarded session extension failed:",error.message);return response({error:"Rewarded ad session expired. Try again."},409);}
   return response({ok:true,expiresAt});
  }
+ if(body.action==="cancel_ad_session"){
+  const sessionId=body.sessionId??"";
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sessionId))return response({error:"Invalid rewarded ad session"},400);
+  const {data:cancelled,error}=await db.rpc("cancel_aquariva_rewarded_ad_session",{p_player_id:player.id,p_session_id:sessionId});
+  if(error){console.error("Rewarded session cancellation failed:",error.message);return response({error:"Не удалось закрыть рекламную сессию"},409);}
+  return response({ok:true,cancelled:!!cancelled});
+ }
  if(body.action==="ad_session_status"){
    if(typeof body.sessionId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.sessionId))return response({error:"Invalid rewarded ad session"},400);
    const {data:session,error}=await db.rpc("get_aquariva_rewarded_ad_session",{p_player_id:player.id,p_session_id:body.sessionId});
