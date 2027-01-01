@@ -1460,11 +1460,16 @@ async function nextLevel(){
  $('win').style.display='none';
  if(!shouldShowAd){go();return}
  levelAdBusy=true;$('next').disabled=true;
+ const deadline=Date.now()+5000;
  try{
-  await ensureAdsgram();
+  await withAdsDeadline(ensureAdsgram(),deadline);
+  if(!window.Adsgram)throw new Error('Реклама не загружена');
   ad=ad||window.Adsgram.init({blockId:AD_BLOCK_ID});
-  await ad.show();
- }catch(error){console.warn('Level transition ad unavailable:',error)}
+  await showAdsgramWithTimeout(ad,deadline-Date.now());
+ }catch(error){
+  console.warn('Level transition ad unavailable:',error);
+  $('msg').textContent='Реклама не загружена. Продолжаем игру.';
+ }
  finally{levelAdBusy=false;$('next').disabled=false;go()}
 }
 $('next').onclick=nextLevel;
@@ -1497,7 +1502,7 @@ $('hint').onclick=async()=>{
   save();hud();select(move.from);
   $('msg').textContent='Перелейте поднятую колбу в колбу № '+(move.to+1)+' (слева направо)';
  }catch(e){
-  $('msg').textContent=ruError(e.message)||'Не удалось запустить рекламу. Попробуйте ещё раз.';
+  $('msg').textContent=String(e&&e.message||e).includes('Реклама не загружена')?'Реклама не загружена. Продолжайте игру.':(ruError(e.message)||'Не удалось запустить рекламу. Попробуйте ещё раз.');
  }finally{
   button.disabled=false;
  }
@@ -1577,7 +1582,7 @@ function ensureAdsgram(){
   }
   let settled=false;
   const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);if(error){adsgramLoadPromise=null;reject(error)}else resolve()};
-  const timer=setTimeout(()=>finish(new Error('AdsGram SDK не загрузился за 8 секунд')),8000);
+  const timer=setTimeout(()=>finish(new Error('Реклама не загружена')),8000);
   if(window.Adsgram){finish();return}
   script.addEventListener('load',()=>window.Adsgram?finish():finish(new Error('AdsGram SDK не загрузился')),{once:true});
   script.addEventListener('error',()=>finish(new Error('Не удалось загрузить AdsGram SDK')),{once:true});
@@ -1588,7 +1593,15 @@ function ensureAdsgram(){
 // Начинаем прогрев SDK сразу при запуске игры, а не в момент нажатия.
 const adsgramWarmup=ensureAdsgram();
 adsgramWarmup.catch(error=>console.warn('AdsGram preload failed:',error));
-function showAdsgramWithTimeout(controller){
+function withAdsDeadline(promise,deadline){
+ const remaining=deadline-Date.now();
+ if(remaining<=0)return Promise.reject(new Error('Реклама не загружена'));
+ return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>reject(new Error('Реклама не загружена')),remaining);
+  Promise.resolve(promise).then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)});
+ });
+}
+function showAdsgramWithTimeout(controller,timeoutMs=5000){
  // Ограничиваем только ожидание начала показа. Сам просмотр не ограничиваем.
  return new Promise((resolve,reject)=>{
   let settled=false,started=false;
@@ -1606,17 +1619,17 @@ function showAdsgramWithTimeout(controller){
   };
   const handlers={
    onStart:()=>{started=true;clearTimeout(timer)},
-   onBannerNotFound:()=>finish(new Error('AdsGram: рекламный баннер сейчас не найден')),
-   onError:()=>finish(new Error('AdsGram: ошибка загрузки или показа рекламы')),
-   onTooLongSession:()=>finish(new Error('AdsGram: рекламная сессия слишком долгая. Перезапустите игру')),
-   onNonStopShow:()=>finish(new Error('AdsGram: слишком частые запросы рекламы'))
+   onBannerNotFound:()=>finish(new Error('Реклама не загружена')),
+   onError:()=>finish(new Error('Реклама не загружена')),
+   onTooLongSession:()=>finish(new Error('Реклама не загружена')),
+   onNonStopShow:()=>finish(new Error('Реклама не загружена'))
   };
   for(const name of events){
    try{controller.addEventListener(name,handlers[name])}catch(e){}
   }
   const timer=setTimeout(()=>{
-   if(!started)finish(new Error('AdsGram не начал показ за 15 секунд. Возможно, сейчас нет доступной рекламы.'));
-  },7000);
+   if(!started)finish(new Error('Реклама не загружена'));
+  },Math.max(0,timeoutMs));
   let promise;
   try{promise=controller.show()}catch(error){finish(error);return}
   Promise.resolve(promise).then(value=>finish(null,value),error=>finish(error));
@@ -1626,29 +1639,33 @@ async function watchAd(rewardKey){
  if(!['hint','extra_tube','small_tube','mix','undo'].includes(rewardKey))throw new Error('Неизвестная игровая награда');
  if(adBusy)throw new Error('Дождитесь завершения текущего рекламного показа');
  if(!serverRequired||!tg||!tg.initData)throw new Error('Откройте игру через Telegram для получения награды');
- // SDK обычно уже прогрет при запуске. Если сеть задержала загрузку — дожидаемся её.
- if(!window.Adsgram)await ensureAdsgram();
- if(!window.Adsgram)throw new Error('AdsGram SDK не загрузился. Проверьте соединение и повторите попытку.');
  adBusy=true;
- let showPromise;
+ const deadline=Date.now()+5000;
+ let sessionId=null,adFailed=false;
  try{
-  // IMPORTANT: call show synchronously in the tap handler, before any await/fetch.
+  if(!window.Adsgram)await withAdsDeadline(ensureAdsgram(),deadline);
+  if(!window.Adsgram)throw new Error('Реклама не загружена');
   ad=ad||window.Adsgram.init({blockId:AD_BLOCK_ID});
-  showPromise=showAdsgramWithTimeout(ad);
- }catch(error){adBusy=false;throw error}
- try{
-  // Запускаем серверную сессию параллельно с рекламой: не заставляем пользователя
-  // ждать два последовательных сетевых запроса после нажатия.
+  const remaining=deadline-Date.now();
+  if(remaining<=0)throw new Error('Реклама не загружена');
+  const showPromise=showAdsgramWithTimeout(ad,remaining);
   const sessionPromise=(async()=>{
    const request=requestId();
    const started=await serverCall('shop',{initData:tg.initData,action:'start_ad_session',requestId:request,rewardKey});
-   const sessionId=started.session?.session_id;
+   sessionId=started.session?.session_id;
    if(!sessionId||started.session?.reward_key!==rewardKey)throw new Error('Не удалось создать сессию нужной награды');
    await serverCall('shop',{initData:tg.initData,action:'extend_ad_session',sessionId});
+   if(adFailed){try{await serverCall('shop',{initData:tg.initData,action:'cancel_ad_session',sessionId})}catch(e){}}
    return sessionId;
   })();
-  const [sessionId,result]=await Promise.all([sessionPromise,showPromise]);
-  if(!result||result.done!==true||result.error)throw new Error(result?.description||'Реклама не была просмотрена полностью');
+  let result;
+  try{const pair=await Promise.all([sessionPromise,showPromise]);sessionId=pair[0];result=pair[1]}
+  catch(error){
+   adFailed=true;
+   if(sessionId){try{await serverCall('shop',{initData:tg.initData,action:'cancel_ad_session',sessionId})}catch(cancelError){console.warn('Unable to cancel pending ad session:',cancelError)}}
+   throw new Error('Реклама не загружена');
+  }
+  if(!result||result.done!==true||result.error)throw new Error('Реклама не загружена');
   let verified=null;
   for(let attempt=0;attempt<16;attempt++){
    const state=await serverCall('shop',{initData:tg.initData,action:'ad_session_status',sessionId});
@@ -1656,7 +1673,7 @@ async function watchAd(rewardKey){
    if(state.session?.status==='expired')throw new Error('Срок подтверждения рекламы истёк. Награда не начислена.');
    await new Promise(resolve=>setTimeout(resolve,500));
   }
-  if(!verified)throw new Error('Сервер не подтвердил просмотр рекламы за 8 секунд. Награда пока не начислена.');
+  if(!verified)throw new Error('Сервер не подтвердил просмотр рекламы. Награда не начислена.');
   if(verified.session?.reward_key!==rewardKey)throw new Error('Тип подтверждённой награды не совпадает с действием');
   const inv=verified.inventory||{};
   S.hints=Number(inv.hints)||0;S.flasks=Number(inv.extra_tubes)||0;S.tiny=Number(inv.small_tubes)||0;
