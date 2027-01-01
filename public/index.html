@@ -783,7 +783,7 @@ const REF_API=''; // реферальный счётчик подключает�
 let serverReady=false,serverRequired=!!(tg&&tg.initData),serverError='';
 /* Английские отказы сервера, рекламы и браузера -> понятный текст (дальше переводится через tr) */
 function ruError(m){
- const t=String(m==null?'':m);if(!t||/[А-Яа-яЁёІіЇїЄє]/.test(t)||/Another rewarded action is already awaiting confirmation/i.test(t)||/AdsGram|sad\\.adsgram|window\\.Adsgram|referrer|blockId/i.test(t))return t;
+ const t=String(m==null?'':m);if(!t||/[А-Яа-яЁёІіЇїЄє]/.test(t)||/Another rewarded action is already awaiting confirmation/i.test(t))return t;
  const x=t.replace(/_/g,' ');
  for(const[re,ru]of[[/not enough|insufficient/i,'Недостаточно монет'],[/already|duplicate/i,'Это действие уже выполнено'],[/too many|rate.?limit|429|cooldown|too soon/i,'Слишком часто. Подождите немного.'],[/daily|limit/i,'Лимит исчерпан. Попробуйте позже.'],[/unauthori|forbidden|init.?data|auth|401|403|signature/i,'Откройте игру заново через Telegram'],[/failed to fetch|network|load failed|timeout|timed out|abort/i,'Нет связи. Проверьте интернет.'],[/\bads?\b|advert|adsgram|banner/i,'Реклама сейчас недоступна. Попробуйте позже.'],[/subscri|member|channel/i,'Подписка на канал не найдена'],[/not found|404|unknown|invalid|not allowed|not available|cannot|can't/i,'Это действие сейчас недоступно']])if(re.test(x))return ru;
  return 'Что-то пошло не так. Попробуйте ещё раз.';
@@ -1549,62 +1549,42 @@ function item(p,list,key,id,label,page){ // выбрать или купить �
 }
 const AD_BLOCK_ID='68114'; // AdsGram Rewarded block
 const AD_INTER_ID='';
-let ad,adsgramLoadPromise,adBusy=false,adsgramLastError='';
-function initAdsgramController(){
- if(!window.Adsgram||typeof window.Adsgram.init!=='function')throw new Error('AdsGram SDK не загружен: window.Adsgram отсутствует');
- if(!ad){
-  ad=window.Adsgram.init({blockId:AD_BLOCK_ID});
-  if(!ad||typeof ad.show!=='function')throw new Error('AdsGram не создал контроллер рекламного блока '+AD_BLOCK_ID);
-  if(typeof ad.addEventListener==='function'){
-   ad.addEventListener('onError',error=>{adsgramLastError=error?.description||error?.message||'AdsGram onError';console.error('[AquaRiva AdsGram] onError',error);});
-   ad.addEventListener('onBannerNotFound',error=>{adsgramLastError=error?.description||'Для блока '+AD_BLOCK_ID нет доступной рекламы';console.warn('[AquaRiva AdsGram] onBannerNotFound',error);});
-   ad.addEventListener('onTooLongSession',error=>{adsgramLastError=error?.description||'Сессия AdsGram слишком долгая';console.warn('[AquaRiva AdsGram] onTooLongSession',error);});
-  }
- }
- return ad;
-}
+let ad,adsgramLoadPromise,adBusy=false;
 function ensureAdsgram(){
- if(window.Adsgram){try{initAdsgramController();return Promise.resolve()}catch(error){return Promise.reject(error)}}
+ if(window.Adsgram)return Promise.resolve();
  if(!adsgramLoadPromise)adsgramLoadPromise=new Promise((resolve,reject)=>{
   let script=document.querySelector('script[data-adsgram-sdk]');
   if(script){script.remove();script=null}
   script=document.createElement('script');script.src='https://sad.adsgram.ai/js/sad.min.js';script.dataset.adsgramSdk='1';script.async=true;
   let settled=false;
-  const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);if(error){adsgramLoadPromise=null;reject(error)}else{try{initAdsgramController();resolve()}catch(initError){adsgramLoadPromise=null;reject(initError)}}};
+  const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);if(error){adsgramLoadPromise=null;reject(error)}else resolve()};
   const timer=setTimeout(()=>finish(new Error('AdsGram SDK не загрузился за 8 секунд')),8000);
-  script.addEventListener('load',()=>window.Adsgram?finish():finish(new Error('AdsGram SDK загрузился, но window.Adsgram не появился')),{once:true});
-  script.addEventListener('error',()=>finish(new Error('Не удалось загрузить AdsGram SDK с sad.adsgram.ai')),{once:true});
+  script.addEventListener('load',()=>window.Adsgram?finish():finish(new Error('AdsGram SDK не загрузился')),{once:true});
+  script.addEventListener('error',()=>finish(new Error('Не удалось загрузить AdsGram SDK')),{once:true});
   document.head.append(script);
  });
  return adsgramLoadPromise;
 }
-try{if(window.Adsgram)initAdsgramController()}catch(error){adsgramLastError=error.message;console.error('[AquaRiva AdsGram] init failed',error)}
 async function watchAd(rewardKey){
  if(!['hint','extra_tube','small_tube','mix','undo'].includes(rewardKey))throw new Error('Неизвестная игровая награда');
  if(adBusy)throw new Error('Дождитесь завершения текущего рекламного показа');
  if(!serverRequired||!tg||!tg.initData)throw new Error('Откройте игру через Telegram для получения награды');
- if(!window.Adsgram)throw new Error('AdsGram SDK не загрузился. '+(adsgramLastError||'Проверьте доступ к sad.adsgram.ai'));
+ if(!window.Adsgram)throw new Error('AdsGram SDK ещё загружается. Повторите нажатие через секунду.');
  adBusy=true;
  let showPromise;
  try{
-  // Controller is initialized before the tap; show() is invoked immediately in the tap handler.
-  const controller=initAdsgramController();
-  adsgramLastError='';
-  showPromise=controller.show();
- }catch(error){adBusy=false;adsgramLastError=error?.message||String(error);console.error('[AquaRiva AdsGram] show start failed',error);throw error}
+  // IMPORTANT: call show synchronously in the tap handler, before any await/fetch.
+  ad=ad||window.Adsgram.init({blockId:AD_BLOCK_ID});
+  showPromise=ad.show();
+ }catch(error){adBusy=false;throw error}
  try{
   const request=requestId();
   const started=await serverCall('shop',{initData:tg.initData,action:'start_ad_session',requestId:request,rewardKey});
   const sessionId=started.session?.session_id;
   if(!sessionId||started.session?.reward_key!==rewardKey)throw new Error('Не удалось создать сессию нужной награды');
   await serverCall('shop',{initData:tg.initData,action:'extend_ad_session',sessionId});
-  let result;
-  try{result=await showPromise}catch(error){
-   const detail=error?.description||error?.message||adsgramLastError||'AdsGram не смог загрузить объявление';
-   console.error('[AquaRiva AdsGram] show rejected',error);
-   throw new Error(detail);
-  }
-  if(!result||result.done!==true||result.error)throw new Error(result?.description||adsgramLastError||'Реклама не была просмотрена полностью');
+  const result=await showPromise;
+  if(!result||result.done!==true||result.error)throw new Error(result?.description||'Реклама не была просмотрена полностью');
   let verified=null;
   for(let attempt=0;attempt<40;attempt++){
    const state=await serverCall('shop',{initData:tg.initData,action:'ad_session_status',sessionId});
