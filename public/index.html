@@ -6,6 +6,7 @@
 <title>AquaRiva</title>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@700;800&display=swap" rel="stylesheet">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#17606b,#082a3a 55%,#04141f);color:#eafcff;font:15px system-ui,sans-serif}
@@ -1568,34 +1569,22 @@ async function watchAd(rewardKey){
  if(!['hint','extra_tube','small_tube','mix','undo'].includes(rewardKey))throw new Error('Неизвестная игровая награда');
  if(adBusy)throw new Error('Дождитесь завершения текущего рекламного показа');
  if(!serverRequired||!tg||!tg.initData)throw new Error('Откройте игру через Telegram для получения награды');
+ if(!window.Adsgram)throw new Error('AdsGram SDK ещё загружается. Повторите нажатие через секунду.');
  adBusy=true;
+ let showPromise;
  try{
-  await ensureAdsgram();
+  // IMPORTANT: call show synchronously in the tap handler, before any await/fetch.
   ad=ad||window.Adsgram.init({blockId:AD_BLOCK_ID});
+  showPromise=ad.show();
+ }catch(error){adBusy=false;throw error}
+ try{
   const request=requestId();
-  let started=null;
-  const waitStartedAt=Date.now();
-  while(Date.now()-waitStartedAt<10000){
-   try{
-    started=await serverCall('shop',{initData:tg.initData,action:'start_ad_session',requestId:request,rewardKey});
-    break;
-   }catch(error){
-    lastStartError=error;
-    const message=String(error&&error.message||error);
-    if(!message.includes('Another rewarded action is already awaiting confirmation'))throw error;
-    $('msg').textContent='Проверяем предыдущий рекламный запрос…';
-    await new Promise(resolve=>setTimeout(resolve,500));
-   }
-  }
-  if(!started){
-   $('msg').textContent='Предыдущая реклама ещё проверяется. Повторите попытку через несколько секунд.';
-   throw new Error('REWARDED_SESSION_BUSY');
-  }
+  const started=await serverCall('shop',{initData:tg.initData,action:'start_ad_session',requestId:request,rewardKey});
   const sessionId=started.session?.session_id;
   if(!sessionId||started.session?.reward_key!==rewardKey)throw new Error('Не удалось создать сессию нужной награды');
   await serverCall('shop',{initData:tg.initData,action:'extend_ad_session',sessionId});
-  const result=await ad.show();
-  if(!result||result.done!==true||result.error)throw new Error('Реклама не была просмотрена полностью');
+  const result=await showPromise;
+  if(!result||result.done!==true||result.error)throw new Error(result?.description||'Реклама не была просмотрена полностью');
   let verified=null;
   for(let attempt=0;attempt<40;attempt++){
    const state=await serverCall('shop',{initData:tg.initData,action:'ad_session_status',sessionId});
@@ -1609,9 +1598,6 @@ async function watchAd(rewardKey){
   S.hints=Number(inv.hints)||0;S.flasks=Number(inv.extra_tubes)||0;S.tiny=Number(inv.small_tubes)||0;
   S.hintStatus=verified.hintStatus||S.hintStatus;save();hud();
   return {sessionId,rewardKey};
- }catch(error){
-  if(String(error&&error.message||error)==='REWARDED_SESSION_BUSY')return null;
-  throw error;
  }finally{adBusy=false}
 }
 async function completeBoardAd(rewardKey){
