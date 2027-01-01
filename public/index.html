@@ -1468,7 +1468,6 @@ async function nextLevel(){
   await showAdsgramWithTimeout(ad,deadline-Date.now());
  }catch(error){
   console.warn('Level transition ad unavailable:',error);
-  $('msg').textContent='Реклама не загружена. Продолжаем игру.';
  }
  finally{levelAdBusy=false;$('next').disabled=false;go()}
 }
