@@ -89,8 +89,19 @@ Deno.serve(async req=>{
   if(player.vip_expires_at&&new Date(player.vip_expires_at).getTime()>Date.now())return response({error:"VIP активен: реклама для этого аккаунта отключена"},403);
   if(typeof body.requestId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.requestId)||!["hint","extra_tube","small_tube","mix","undo"].includes(body.rewardKey??""))return response({error:"Invalid rewarded ad session"},400);
   const {data:session,error}=await db.rpc("start_aquariva_rewarded_ad_session",{p_player_id:player.id,p_request_id:body.requestId,p_reward_key:body.rewardKey});
-  if(error){console.error("Rewarded session start failed:",error.message);return response({error:"Не удалось начать проверку рекламы"},409);}
+  if(error){
+   console.error("Rewarded session start failed:",error.message);
+   if(error.message.includes("Another rewarded action is already awaiting confirmation"))return response({error:"Another rewarded action is already awaiting confirmation",code:"REWARDED_SESSION_BUSY"},409);
+   return response({error:"Не удалось начать проверку рекламы"},409);
+  }
   return response({ok:true,session});
+ }
+ if(body.action==="extend_ad_session"){
+  const sessionId=body.sessionId??"";
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sessionId))return response({error:"Invalid rewarded ad session"},400);
+  const {data:expiresAt,error}=await db.rpc("extend_aquariva_rewarded_ad_session",{p_player_id:player.id,p_session_id:sessionId});
+  if(error){console.error("Rewarded session extension failed:",error.message);return response({error:"Rewarded ad session expired. Try again."},409);}
+  return response({ok:true,expiresAt});
  }
  if(body.action==="ad_session_status"){
    if(typeof body.sessionId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.sessionId))return response({error:"Invalid rewarded ad session"},400);
